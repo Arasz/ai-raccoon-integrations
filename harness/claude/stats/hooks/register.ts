@@ -9,6 +9,7 @@ import {
   projectOf,
   record,
   type Counts,
+  type Kind,
   type Stats,
 } from "../common/stats.ts";
 
@@ -28,6 +29,17 @@ async function current($: EngineInterface, session: Counts): Promise<Stats> {
   return { ...load(await $.store.get(KEY)), session };
 }
 
+/** Adds one call with a versioned write; retries when another session wrote first. Returns the stats shown. */
+async function count($: EngineInterface, session: Counts, kind: Kind, projectId: string | undefined): Promise<Stats> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const held = await $.store.get(KEY, { isVersioned: true });
+    const after = record({ ...load(held.value), session }, kind, projectId);
+    const { isSet } = await $.store.set(KEY, persisted(after), { ifVersion: held.version });
+    if (isSet) return after;
+  }
+  return current($, session);
+}
+
 export const register: Register = (on) => {
   let session: Counts = emptyCounts();
 
@@ -40,16 +52,16 @@ export const register: Register = (on) => {
       // The name is taken; the status line still works.
     }
     return next(e);
-  });
+  }).catch(($, e, next) => next(e));
 
   on("tool.call", async ($, e, next) => {
     const kind = classify(e.tool);
+    if (kind === undefined) return next(e);
     const ran = await next(e);
-    if (kind === undefined || ran.deny !== undefined || ran.isError === true) return ran;
+    if (ran.deny !== undefined || ran.isError === true) return ran;
 
-    const after = record(await current($, session), kind, projectOf(e));
+    const after = await count($, session, kind, projectOf(e));
     session = after.session;
-    await $.store.set(KEY, persisted(after));
     $.ui.status(formatStatus(after));
     return ran;
   }).catch(($, e, next) => next(e));
@@ -58,5 +70,5 @@ export const register: Register = (on) => {
     const stats = await current($, session);
     const lines = [formatStatus(stats), "(search/save/decision)", ...projectLines(stats)];
     return { text: lines.join("\n"), isTextDisplayOnly: true };
-  });
+  }).catch(() => ({ text: "raccoon-stats: the stored counts could not be read.", isTextDisplayOnly: true }));
 };

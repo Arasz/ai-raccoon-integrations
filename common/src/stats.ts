@@ -14,10 +14,16 @@ const DECISION = new Set([
   "amend_decision",
   "supersede_decision",
   "transition_decision",
+  "link_decisions",
+  "unlink_decisions",
 ]);
 
+/** Most project ids kept; later new ids fold into OTHER so the stored value stays small. */
+export const MAX_PROJECTS = 100;
+export const OTHER = "other";
+
 /** Matches the ai-raccoon server under every host spelling: mcp__ai-raccoon__x, mcp__ai_raccoon__x, mcp__plugin_p_ai-raccoon__x. */
-const RACCOON_TOOL = /^mcp__(?:plugin_[^_]+_)?ai[-_]raccoon__(.+)$/;
+const RACCOON_TOOL = /^mcp__(?:plugin_.+_)?ai[-_]raccoon__(.+)$/;
 
 export const emptyCounts = (): Counts => ({ search: 0, save: 0, decision: 0 });
 
@@ -36,18 +42,22 @@ export function classify(toolName: string): Kind | undefined {
 /** Returns the project id of a call's arguments, or undefined when it has none. */
 export function projectOf(args: unknown): string | undefined {
   const id = (args as { projectId?: unknown } | null)?.projectId;
-  return typeof id === "string" && id.length > 0 && id.length <= 128 ? id : undefined;
+  return typeof id === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(id) ? id : undefined;
 }
 
 /** Returns new stats with one call recorded. Does not change `stats`. */
 export function record(stats: Stats, kind: Kind, projectId?: string): Stats {
   const bump = (counts: Counts): Counts => ({ ...counts, [kind]: counts[kind] + 1 });
+  let key = projectId;
+  if (key !== undefined && !Object.hasOwn(stats.projects, key) && Object.keys(stats.projects).length >= MAX_PROJECTS) {
+    key = OTHER;
+  }
   return {
     session: bump(stats.session),
     all: bump(stats.all),
-    projects: projectId === undefined
+    projects: key === undefined
       ? stats.projects
-      : { ...stats.projects, [projectId]: bump(stats.projects[projectId] ?? emptyCounts()) },
+      : { ...stats.projects, [key]: bump(Object.hasOwn(stats.projects, key) ? stats.projects[key]! : emptyCounts()) },
   };
 }
 
@@ -59,10 +69,10 @@ export function load(stored: unknown): Stats {
     return { search: n(v.search), save: n(v.save), decision: n(v.decision) };
   };
   const raw = (stored ?? {}) as { all?: unknown; projects?: unknown };
-  const projects: Record<string, Counts> = {};
-  if (raw.projects && typeof raw.projects === "object") {
-    for (const [id, value] of Object.entries(raw.projects)) projects[id] = counts(value);
-  }
+  const projects: Record<string, Counts> =
+    raw.projects && typeof raw.projects === "object"
+      ? Object.fromEntries(Object.entries(raw.projects).slice(0, MAX_PROJECTS + 1).map(([id, value]) => [id, counts(value)]))
+      : {};
   return { session: emptyCounts(), all: counts(raw.all), projects };
 }
 

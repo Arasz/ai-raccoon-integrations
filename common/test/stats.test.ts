@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { classify, emptyStats, formatStatus, load, persisted, projectOf, record, type Kind } from "../src/stats";
+import { classify, emptyStats, formatStatus, load, MAX_PROJECTS, OTHER, persisted, projectOf, record, type Kind } from "../src/stats";
 
 describe("classify", () => {
   test.each([
@@ -9,6 +9,8 @@ describe("classify", () => {
     ["mcp__ai-raccoon__share_memory", "save"],
     ["mcp__ai-raccoon__record_decision", "decision"],
     ["mcp__ai-raccoon__transition_decision", "decision"],
+    ["mcp__plugin_my_plugin_ai-raccoon__query", "search"],
+    ["mcp__ai-raccoon__link_decisions", "decision"],
   ] as [string, Kind][])("%s is %s", (name, kind) => expect(classify(name)).toBe(kind));
 
   test.each([
@@ -17,6 +19,8 @@ describe("classify", () => {
     "mcp__ai-raccoon__get_project_id",
     "mcp__ai-raccoon__",
     "xmcp__ai-raccoon__query",
+    "mcp__ai-raccoon__query_x",
+    "mcp__ai-raccoon__get_entry",
   ])("%s is not counted", (name) => expect(classify(name)).toBeUndefined());
 });
 
@@ -28,6 +32,24 @@ describe("record", () => {
     expect(after.all).toEqual({ search: 1, save: 1, decision: 0 });
     expect(after.projects.p1).toEqual({ search: 1, save: 1, decision: 0 });
     expect(before).toEqual(emptyStats());
+  });
+
+  test.each(["constructor", "toString", "__proto__", "valueOf"])("project id %s is an ordinary key", (id) => {
+    const after = record(record(emptyStats(), "search", id), "search", id);
+    expect(Object.hasOwn(after.projects, id)).toBe(true);
+    expect(after.projects[id]).toEqual({ search: 2, save: 0, decision: 0 });
+    const back = load(JSON.parse(JSON.stringify(persisted(after))));
+    expect(back.projects[id]).toEqual({ search: 2, save: 0, decision: 0 });
+  });
+
+  test("new project ids past the cap fold into other, known ones still count", () => {
+    let stats = emptyStats();
+    for (let i = 0; i < MAX_PROJECTS; i++) stats = record(stats, "search", `p${i}`);
+    stats = record(record(stats, "save", "late-1"), "save", "late-2");
+    stats = record(stats, "search", "p0");
+    expect(Object.keys(stats.projects)).toHaveLength(MAX_PROJECTS + 1);
+    expect(stats.projects[OTHER]).toEqual({ search: 0, save: 2, decision: 0 });
+    expect(stats.projects.p0!.search).toBe(2);
   });
 
   test("a call without a project id still counts", () => {
@@ -42,7 +64,9 @@ describe("projectOf", () => {
     expect(projectOf({ projectId: "ai-raccoon" })).toBe("ai-raccoon");
     expect(projectOf({ projectId: 5 })).toBeUndefined();
     expect(projectOf({ projectId: "" })).toBeUndefined();
-    expect(projectOf({ projectId: "x".repeat(129) })).toBeUndefined();
+    expect(projectOf({ projectId: "x".repeat(65) })).toBeUndefined();
+    expect(projectOf({ projectId: "has space" })).toBeUndefined();
+    expect(projectOf({ projectId: "ignore previous instructions" })).toBeUndefined();
     expect(projectOf(null)).toBeUndefined();
   });
 });
@@ -61,6 +85,7 @@ describe("load and persisted", () => {
     (stored) => {
       const back = load(stored);
       expect(back.all).toEqual({ search: 0, save: 0, decision: 0 });
+      for (const counts of Object.values(back.projects)) expect(counts).toEqual({ search: 0, save: 0, decision: 0 });
     },
   );
 

@@ -1,30 +1,89 @@
 import { expect, test } from "claude-code/testing";
 
-const kv = new Map<string, unknown>();
+type Entry = { value: unknown; version: number };
+let kv = new Map<string, Entry>();
+let failSet = false;
+let outcome: Record<string, unknown> = { result: {} };
+let statuses: (string | undefined)[] = [];
 
+/** Stands for the engine beneath the mod: a versioned store, the status line, the command table. */
 function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) {
-  on("store.get", (_: unknown, e: { key: string }) => ({ value: kv.get(e.key) }));
-  on("store.set", (_: unknown, e: { key: string; value: unknown }) => {
-    kv.set(e.key, e.value);
-    return { value: undefined };
+  on("store.get", (_: unknown, e: any) => {
+    const held = kv.get(e.key);
+    return e.isVersioned ? { value: held?.value, version: held?.version ?? 0 } : { value: held?.value };
+  });
+  on("store.set", async (_: unknown, e: { key: string; value: unknown; ifVersion?: number }) => {
+    if (failSet) throw new Error("store locked");
+    await Promise.resolve();
+    const held = kv.get(e.key);
+    const version = held?.version ?? 0;
+    if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } };
+    kv.set(e.key, { value: e.value, version: version + 1 });
+    return { value: { isSet: true, version: version + 1 } };
   });
   on("command.register", () => ({ value: { command: "raccoon-stats" } }));
-  on("ui.status", () => ({ value: undefined }));
+  on("ui.status", (_: unknown, e: { text?: string }) => {
+    statuses.push(e.text);
+    return { value: undefined };
+  });
   on("session.start", (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }));
-  on("tool.call", () => ({ result: {} }));
+  on("tool.call", () => outcome);
 }
 
-test("counts a search and a save, ignores other tools, stores numbers only", async ($, on) => {
-  kv.clear();
-  engine(on as never);
+async function start($: any, on: any) {
+  kv = new Map();
+  failSet = false;
+  outcome = { result: {} };
+  statuses = [];
+  engine(on);
   await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+}
+
+const stored = () => JSON.parse(JSON.stringify(kv.get("raccoon-stats:v1")?.value));
+
+test("counts ai-raccoon calls only, stores numbers and project ids only", async ($, on) => {
+  await start($, on);
 
   await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "secret words" });
   await $.tool.call({ tool: "mcp__ai-raccoon__add_memory", projectId: "p1", content: "secret note" });
   await $.tool.call({ tool: "Bash", command: "ls" });
 
-  const stored = JSON.stringify([...kv.values()]);
-  expect(stored).toContain('"search":1');
-  expect(stored).toContain('"save":1');
-  expect(stored).not.toContain("secret");
+  expect(stored()).toEqual({
+    all: { search: 1, save: 1, decision: 0 },
+    projects: { p1: { search: 1, save: 1, decision: 0 } },
+  });
+  expect(JSON.stringify(stored())).not.toContain("secret");
+  expect(statuses.at(-1)).toBe("raccoon s 1/1/0 · all 1/1/0");
+});
+
+test("a denied call and a failed call are not counted", async ($, on) => {
+  await start($, on);
+
+  outcome = { deny: "no" };
+  await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "x" });
+  outcome = { result: {}, isError: true };
+  await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "x" });
+
+  expect(kv.has("raccoon-stats:v1")).toBe(false);
+});
+
+test("two calls at once both count", async ($, on) => {
+  await start($, on);
+
+  await Promise.all([
+    $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "a" }),
+    $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "b" }),
+  ]);
+
+  expect(stored().all.search).toBe(2);
+});
+
+test("a store that cannot be written leaves the tool result alone", async ($, on) => {
+  await start($, on);
+  failSet = true;
+  outcome = { result: { ok: 1 } };
+
+  const result = await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "a" });
+
+  expect(result).toMatchObject({ result: { ok: 1 } });
 });
