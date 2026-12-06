@@ -33,7 +33,7 @@
   },
   {
    "item": "status-line-look",
-   "expected-result": "In a live terminal the line reads 'mem · session ⌕N ↓N ✓N · all ⌕N ↓N ✓N': mem blue, counts white, labels dim, no warning sign, no plugin-name prefix. Needs eyes or a screenshot.",
+   "expected-result": "In a live terminal the line reads 'mem · session ?N ↓N ✓N · all ?N ↓N ✓N': mem blue, counts white, labels dim, no warning sign, no plugin-name prefix. Needs eyes or a screenshot.",
    "anchor": "harness/claude/stats/README.md"
   },
   {
