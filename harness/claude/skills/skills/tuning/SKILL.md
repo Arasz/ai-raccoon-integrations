@@ -15,7 +15,7 @@ Measure first. Change one setting at a time. Say which claim is measured and whi
 
 ## Measure
 
-1. Run `ai-raccoon settings retrieval show-all`. It lists every option with its source
+1. Run `racmem settings retrieval show-all`. It lists every option with its source
    (`setting` or `default`).
 2. Call `get_quality_report` (`projectId`): graded searches and average grade for a window.
 3. Grade results as you work, so step 2 has data:
@@ -27,7 +27,7 @@ Measure first. Change one setting at a time. Say which claim is measured and whi
 
 The table in `docs/reference/search-parameters.md` of the ai-raccoon repository is the source.
 Per call, `query` takes `rrfK`, `ftsWeight`, `vectorWeight`, `candidateWindow` and
-`minRelativeScore`. Bank-wide values use `ai-raccoon settings retrieval <option> set`.
+`minRelativeScore`. Bank-wide values use `racmem settings retrieval <option> set`.
 Precedence: per-call argument, then setting, then default.
 
 - `ftsWeight` or `vectorWeight` at 0 turns that leg off. Use it to find which leg gives a bad hit.
@@ -38,7 +38,7 @@ Precedence: per-call argument, then setting, then default.
 ## Engine and model
 
 - Keyword-only results mean no engine is set. See `raccoon:diagnostics`.
-- Model choice: `ai-raccoon model embedding set local` selects the bundled model. A different
+- Model choice: `racmem model embedding set local` selects the bundled model. A different
   model needs a measurement on the user's own bank. Do not claim one model is better without it.
 - A new embedding model invalidates stored vectors. Re-embedding is a `raccoon:maintenance` job.
 

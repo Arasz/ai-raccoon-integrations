@@ -1,7 +1,7 @@
 ---
 name: projects
 description: >-
-  Looks up and registers ai-raccoon projects with the MCP tools and the `ai-raccoon project`
+  Looks up and registers ai-raccoon projects with the MCP tools and the `racmem project`
   CLI. Use when asked "which project id", "look up the project by name", "register a project",
   "project-not-registered", "unknown project id", or "which ids exist for this repository".
 argument-hint: "[repository name or id]"
@@ -25,9 +25,9 @@ Neither tool takes a `projectId`.
 ## CLI
 
 ```
-ai-raccoon project id get --name <name>
-ai-raccoon project id check <project-id>
-ai-raccoon project id register <project-id> [--name <name>]
+racmem project id get --name <name>
+racmem project id check <project-id>
+racmem project id register <project-id> [--name <name>]
 ```
 
 - `get`: prints the one id for an exact, case-sensitive name. Exit 18: no id. Exit 19: several ids,
@@ -43,7 +43,7 @@ ai-raccoon project id register <project-id> [--name <name>]
 
 Memory spread over two ids is a data problem, not a lookup problem:
 
-- `ai-raccoon repair project-ids` shows the fragment ids. Add `--apply` to fold them into one.
+- `racmem repair project-ids` shows the fragment ids. Add `--apply` to fold them into one.
 - `--map <path>` names an alias map. Without it, `<data-root>/project-id-map.json` is loaded when
   it exists.
 

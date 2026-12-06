@@ -7,6 +7,8 @@ ai-raccoon works without this repository. This repository makes it easier to use
 
 - Install [ai-raccoon](https://github.com/Arasz/ai-raccoon) and register its MCP server in your agent. The plugin does not ship the server.
 - Optional: [bun](https://bun.sh), for the two helper scripts.
+- Command name: from ai-raccoon 4.0.0 the command is `racmem` (ADR-0159). The skills use `racmem`. The old `ai-raccoon` command keeps working in the final 4.0.0 legacy package, and the hooks and scripts find either. The MCP server name and tool names do not change.
+- Command name: from ai-raccoon 4.0.0 the command is `racmem` (ADR-0159). The skills use `racmem`. The old `ai-raccoon` command keeps working in the final 4.0.0 legacy package, and the hooks and scripts find either. The MCP server name and tool names do not change.
 
 ## Install in Claude Code
 
@@ -56,7 +58,7 @@ Hooks and mods only add to what the skills do. If they are blocked, the skills s
 | Works | Needs bun |
 |---|---|
 | `search`, `save`, `share` and their aliases | The helper script of `project-id` |
-| `project-id` by hand, with `ai-raccoon project id` commands | The helper script of `agent-rules` |
+| `project-id` by hand, with `racmem project id` commands | The helper script of `agent-rules` |
 | `agent-rules` by hand, with the block printed in the skill | |
 
 ## Harnesses
