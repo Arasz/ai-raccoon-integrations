@@ -19,6 +19,10 @@ take it from the working directory. Take it from the project instructions, else 
 bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
 ```
 
+Exit 19: several projects have this name, so ask the user which one. Exit 18: not registered, so tell
+the user and follow the `raccoon:project-id` skill; register or alias only when they ask. Exit 1:
+report the message.
+
 ## Record
 
 1. Search first: `find_decision_precedents` (`projectId`, `scenario`) or `query_decisions`

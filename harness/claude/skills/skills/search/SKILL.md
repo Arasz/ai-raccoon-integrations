@@ -23,7 +23,9 @@ Take the first that exists:
    bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
    ```
 
-3. Without `bun`: the `get_project_id` tool, with `name` set to the repository name.
+3. When the command cannot run or exits 1 (no `bun`, an error): the `get_project_id` tool, with `name` set to the repository name.
+
+An error is not proof that nothing is registered. Exit 19: ask the user which project is meant.
 
 Search the shared tier alone (`projectId` `shared`, `scope` `shared`) only after steps 2 or 3 have
 answered that no project is registered. The shared tier does not hold project memory, so say that
