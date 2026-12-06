@@ -281,10 +281,16 @@ function pruneExpanded(items: ExpandedItem[]): ExpandedItem[] {
 	return out;
 }
 
+/** `, hash <h>`: the id `get_entry` takes, so the agent can fetch the full entry. */
+function hashNote(hit: MemoryHit): string {
+	const hash = (hit.hash ?? "").trim();
+	return hash === "" ? "" : `, hash ${hash}`;
+}
+
 function memLine(index: number, hit: MemoryHit, snippetChars: number): string {
 	const rank = hit.ranking ?? "?";
 	const path = effectivePath(hit) || "?";
-	return `[m${index}] ${path} (rank ${rank}) :: ${oneLine(hit.snippet, snippetChars)}`;
+	return `[m${index}] ${path} (rank ${rank}${hashNote(hit)}) :: ${oneLine(hit.snippet, snippetChars)}`;
 }
 
 function codeLine(index: number, hit: MemoryHit, snippetChars: number): string {
@@ -294,7 +300,7 @@ function codeLine(index: number, hit: MemoryHit, snippetChars: number): string {
 			? `:${hit.lineStart}-${hit.lineEnd}`
 			: "";
 	const path = effectivePath(hit) || "?";
-	return `[c${index}] ${path}${lines} (rank ${rank}) :: ${oneLine(hit.snippet, snippetChars)}`;
+	return `[c${index}] ${path}${lines} (rank ${rank}${hashNote(hit)}) :: ${oneLine(hit.snippet, snippetChars)}`;
 }
 
 export interface BlockOpts {
@@ -353,7 +359,7 @@ const CARD_RANK_RE = /^rank\s+(-?\d+(?:\.\d+)?)$/;
  * through verbatim. The LLM block keeps full precision. */
 function shortParen(paren: string | undefined): string {
 	if (!paren) return "";
-	const rm = CARD_RANK_RE.exec(paren.trim());
+	const rm = CARD_RANK_RE.exec(paren.replace(/,\s*hash\s+\S+\s*$/, "").trim());
 	if (!rm) return ` (${paren})`;
 	const n = Number(rm[1]);
 	if (!Number.isFinite(n)) return ` (${paren})`;

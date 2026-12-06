@@ -33,12 +33,12 @@ Status: P1-P8 approved by the owner on 2026-12-06. The review amendments and the
 - Haiku query quality against the single-query baseline.
 - Whether a plugin subagent file helps: no hook or mod can start one.
 
-## Deferred from CodeRabbit round 1 on PR (a)
+## CodeRabbit round 1 on PR (a): all fixed
 
-Ported behavior, kept at parity with pi for now. Fix in a follow-up PR, test first:
-- A caller abort settles the outer race and returns `reason: "aborted"`; no fallback or scoring starts after an abort.
-- Scores follow the candidate, not the hash: a memory hit and a code hit with one hash keep their own scores.
+Six findings were deferred at first. All six are fixed with tests in `common/test/rag/review-round-2.test.ts`:
+- A caller abort settles the outer race and returns `reason: "aborted"`. No fallback search or scoring starts after an abort.
+- Scores follow the candidate by pool position, not by hash. A memory hit and a code hit with one hash keep their own scores.
 - A zero planner budget does not start the planner call.
-- Search responses are shape-checked, so one bad planned response does not discard earlier hits.
+- Search responses are shape-checked. One bad planned response does not discard earlier hits.
 - The Jev response body read sits inside the timeout and abort race.
-- The snippet block shows each entry's hash.
+- The snippet block shows each entry's hash as `(rank N, hash H)`. The pi card still hides it.

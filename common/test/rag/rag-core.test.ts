@@ -139,9 +139,9 @@ describe("toMemoryContext (default mode)", () => {
 		const block = toMemoryContext("how does context injection work here", mem, code);
 		expect(block).toContain("Memory context (ai-raccoon query");
 		expect(block).toContain("- memories (snippets — to get full content use get_entry with the hash):");
-		expect(block).toContain("[m1] shared/x.md (rank 1) :: first memory snippet");
+		expect(block).toContain("[m1] shared/x.md (rank 1, hash aaa) :: first memory snippet");
 		expect(block).toContain("- code (snippets — to get full content use get_entry with the hash):");
-		expect(block).toContain("[c1] src/a.ts:10-20 (rank 1) :: some code");
+		expect(block).toContain("[c1] src/a.ts:10-20 (rank 1, hash ccc) :: some code");
 		expect(block).toContain("hashes identify the full entries");
 	});
 

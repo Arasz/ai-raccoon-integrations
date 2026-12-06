@@ -23,6 +23,7 @@ import {
 	type PipelineProgress,
 	type PipelineResult,
 	type PipelineScheduler,
+	type PipelineScore,
 	type QueryPipeline,
 	type QueryPipelineDeps,
 	type PlannerResult,
@@ -151,10 +152,29 @@ function annotate(
 	return (hits ?? []).map((hit) => ({ ...hit, kind, query, concept }));
 }
 
+/**
+ * Pair each pooled hit with its score. The scorer answers in pool order, so a hit
+ * takes the score at its own index; that keeps a memory hit and a code hit that
+ * share a hash apart. Out of order, a score applies only to a hash the pool holds once.
+ */
+function attachScores(pool: PipelineCandidate[], results: PipelineScore[]): PipelineCandidate[] {
+	const inOrder = results.length === pool.length && results.every((entry, i) => entry.hash === pool[i]!.hash);
+	if (inOrder) return pool.map((hit, i) => ({ ...hit, score: results[i]!.score ?? null }));
+	const held = new Map<string, number>();
+	for (const hit of pool) held.set(hit.hash, (held.get(hit.hash) ?? 0) + 1);
+	const byHash = new Map<string, number | null>();
+	for (const entry of results) byHash.set(entry.hash, entry.score);
+	return pool.map((hit) => ({
+		...hit,
+		score: held.get(hit.hash) === 1 ? (byHash.get(hit.hash) ?? null) : null,
+	}));
+}
+
 // ------------------------------------------------------------------ the runner
 
 interface RaceOutcome<T> {
 	timedOut: boolean;
+	aborted?: boolean;
 	value?: T;
 	error?: string;
 }
@@ -214,7 +234,12 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 	};
 
 	/** Race a promise against a scheduler timer; never rejects. */
-	const race = <T>(promise: Promise<T>, ms: number, onTimeout?: () => void): Promise<RaceOutcome<T>> => {
+	const race = <T>(
+		promise: Promise<T>,
+		ms: number,
+		onTimeout?: () => void,
+		signal?: AbortSignal,
+	): Promise<RaceOutcome<T>> => {
 		if (ms <= 0) {
 			try {
 				onTimeout?.();
@@ -225,9 +250,17 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		}
 		return new Promise<RaceOutcome<T>>((resolve) => {
 			let settled = false;
+			const onAbort = (): void => {
+				if (settled) return;
+				settled = true;
+				scheduler.clearTimeout(handle);
+				resolve({ timedOut: false, aborted: true });
+			};
+			const finishRace = (): void => signal?.removeEventListener("abort", onAbort);
 			const handle = scheduler.setTimeout(() => {
 				if (settled) return;
 				settled = true;
+				finishRace();
 				try {
 					onTimeout?.();
 				} catch {
@@ -235,16 +268,23 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 				}
 				resolve({ timedOut: true });
 			}, ms);
+			if (signal?.aborted) {
+				onAbort();
+			} else {
+				signal?.addEventListener("abort", onAbort, { once: true });
+			}
 			promise.then(
 				(value) => {
 					if (settled) return;
 					settled = true;
+					finishRace();
 					scheduler.clearTimeout(handle);
 					resolve({ timedOut: false, value });
 				},
 				(error: unknown) => {
 					if (settled) return;
 					settled = true;
+					finishRace();
 					scheduler.clearTimeout(handle);
 					resolve({ timedOut: false, error: error instanceof Error ? error.message : String(error) });
 				},
@@ -252,10 +292,25 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		});
 	};
 
+	/** Hits of one section: absent is empty, a non-array is malformed (null), non-object items drop. */
+	const hitsOf = (section: unknown): PipelineCandidate[] | null => {
+		if (section === undefined || section === null) return [];
+		if (!Array.isArray(section)) return null;
+		return section.filter(
+			(item): item is PipelineCandidate => typeof item === "object" && item !== null && !Array.isArray(item),
+		);
+	};
+
 	const parseSearchEnvelope = (text: string): { mem: PipelineCandidate[]; code: PipelineCandidate[] } | null => {
 		try {
-			const parsed = JSON.parse(text) as { data?: { results?: PipelineCandidate[]; code?: PipelineCandidate[] } };
-			return { mem: parsed.data?.results ?? [], code: parsed.data?.code ?? [] };
+			const parsed: unknown = JSON.parse(text);
+			if (typeof parsed !== "object" || parsed === null) return null;
+			const data = (parsed as { data?: unknown }).data;
+			if (data === undefined || data === null) return { mem: [], code: [] };
+			if (typeof data !== "object") return null;
+			const mem = hitsOf((data as { results?: unknown }).results);
+			const code = hitsOf((data as { code?: unknown }).code);
+			return mem === null || code === null ? null : { mem, code };
 		} catch {
 			return null;
 		}
@@ -263,13 +318,15 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 
 	/** Today's enrichment: one search on the caller query, prune, per-kind slice. */
 	const fallback = async (reason: string, lastError?: string): Promise<PipelineResult> => {
+		if (shared.signal.aborted) return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
 		emit({ stage: "fallback", detail: reason });
 		const left = remaining();
 		if (left < 1_000) return finish({ status: "fallback", reason, mem: [], code: [], ...(lastError !== undefined ? { error: lastError } : {}) });
 		// The fallback never scores, so the score budget is not reserved.
 		const ms = Math.min(budget.searchMs, left);
 		emit({ stage: "searching", index: 1, total: 1, query: input.query, concept: "fallback" });
-		const outcome = await race(callSafe(() => deps.search(input.query, budget.searchLimit, ms)), ms);
+		const outcome = await race(callSafe(() => deps.search(input.query, budget.searchLimit, ms)), ms, undefined, shared.signal);
+		if (outcome.aborted === true) return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
 		if (outcome.timedOut || outcome.error !== undefined || outcome.value === undefined) {
 			return finish({
 				status: "fallback",
@@ -300,8 +357,19 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		const plannerCap = Math.min(budget.plannerMs, Math.max(0, budget.totalMs - budget.searchMs - budget.scoreMs));
 		const plannerCtl = new AbortController();
 		linkAbort(shared.signal, plannerCtl);
-		const planOutcome = await race(callSafe(() => planner(input.query, plannerCtl.signal, plannerCap)), plannerCap, () => plannerCtl.abort());
+		const planOutcome: RaceOutcome<PlannerResult> =
+			plannerCap <= 0
+				? { timedOut: true }
+				: await race(
+						callSafe(() => planner(input.query, plannerCtl.signal, plannerCap)),
+						plannerCap,
+						() => plannerCtl.abort(),
+						shared.signal,
+					);
 		counters.plannerMs = now() - p0;
+		if (planOutcome.aborted === true || shared.signal.aborted) {
+			return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
+		}
 		const plan: PlannerResult = planOutcome.timedOut
 			? { status: "fallback", reason: "timeout" }
 			: planOutcome.error !== undefined
@@ -325,7 +393,8 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 			const ms = Math.min(budget.searchMs, Math.max(0, remaining() - budget.scoreMs));
 			if (ms <= 0) break;
 			emit({ stage: "searching", index: i + 1, total: queries.length, query: queries[i]!.q, concept: queries[i]!.concept });
-			const outcome = await race(callSafe(() => deps.search(queries[i]!.q, budget.searchLimit, ms)), ms);
+			const outcome = await race(callSafe(() => deps.search(queries[i]!.q, budget.searchLimit, ms)), ms, undefined, shared.signal);
+			if (outcome.aborted === true) break;
 			if (outcome.timedOut || outcome.error !== undefined || outcome.value === undefined) {
 				lastError = outcome.error ?? `search timed out after ${ms}ms`;
 				continue;
@@ -339,6 +408,7 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 			codeHits.push(...annotate(parsed.code, "code", queries[i]!.q, queries[i]!.concept));
 		}
 		counters.searchMs = now() - s0;
+		if (shared.signal.aborted) return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
 
 		const deduped = dedupePool(memHits, codeHits);
 		const poolAll = [...deduped.mem, ...deduped.code];
@@ -359,14 +429,13 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 			callSafe(() => scorer(input.query, pool, scoreCtl.signal, scoreDeadline)),
 			Math.max(0, scoreDeadline - now()),
 			() => scoreCtl.abort(),
+			shared.signal,
 		);
 		counters.scoreMs = now() - c0;
-		const scoreByHash = new Map<string, number | null>();
-		for (const entry of scoreOutcome.value?.results ?? []) scoreByHash.set(entry.hash, entry.score);
-		const scoredPool = pool.map((hit) => ({
-			...hit,
-			score: scoreByHash.has(hit.hash) ? (scoreByHash.get(hit.hash) ?? null) : null,
-		}));
+		if (scoreOutcome.aborted === true || shared.signal.aborted) {
+			return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
+		}
+		const scoredPool = attachScores(pool, scoreOutcome.value?.results ?? []);
 
 		emit({ stage: "merging", pool: scoredPool.length });
 		const selected = mergeSelect(scoredPool, MERGE_SLOTS);
@@ -386,7 +455,10 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 	}
 	// The budget timer arms before runStages starts, so the run's deadline is the
 	// first timer the injected scheduler sees (test-observable ordering).
-	const runOutcome = await race(Promise.resolve().then(() => runStages()), budget.totalMs, () => shared.abort());
+	const runOutcome = await race(Promise.resolve().then(() => runStages()), budget.totalMs, () => shared.abort(), shared.signal);
+	if (runOutcome.aborted === true) {
+		return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
+	}
 	if (runOutcome.timedOut) {
 		return finish({ status: "fallback", reason: "budget-exhausted", mem: [], code: [] });
 	}
