@@ -1,12 +1,22 @@
 {
   "name": "ai-raccoon-integrations",
-  "owner": { "name": "Arasz", "url": "https://github.com/Arasz" },
-  "metadata": { "description": "Skills and harness integrations for ai-raccoon." },
+  "owner": {
+    "name": "Arasz",
+    "url": "https://github.com/Arasz"
+  },
+  "metadata": {
+    "description": "Skills and harness integrations for ai-raccoon."
+  },
   "plugins": [
     {
       "name": "raccoon",
       "source": "./harness/claude/skills",
       "description": "Skills for ai-raccoon memory: search, save, share, project ids and agent rules. No hooks."
+    },
+    {
+      "name": "raccoon-stats",
+      "source": "./harness/claude/stats",
+      "description": "Status line and /raccoon-stats: counts of ai-raccoon search, save and decision calls. Numbers only. Needs mods enabled."
     }
   ]
 }
