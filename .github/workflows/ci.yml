@@ -19,7 +19,7 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun test
+      - run: bun run test
       - run: bun run typecheck
       - run: bun run sync:check
       - name: Install the claude CLI
@@ -29,5 +29,7 @@ jobs:
           export CLAUDE_CONFIG_DIR="$(mktemp -d)"
           claude plugin validate .
           claude plugin validate harness/claude/skills
+          claude plugin validate harness/claude/stats
+          claude plugin test harness/claude/stats
       - name: Install the plugin and run its scripts from the cache
         run: bun run verify:install
