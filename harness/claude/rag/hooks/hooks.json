@@ -1,11 +1,11 @@
 {
+  "modules": ["./register.ts"],
   "hooks": {
     "UserPromptSubmit": [
-      {
-        "hooks": [
-          { "type": "command", "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-context.ts\"", "timeout": 30 }
-        ]
-      }
+      { "hooks": [{ "type": "command", "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-context.ts\"", "timeout": 30 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-used.ts\"", "timeout": 15 }] }
     ]
   }
 }

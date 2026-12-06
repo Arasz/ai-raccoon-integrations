@@ -31,3 +31,10 @@ It removes ai-badger's `memory_context_hook.py` entry from `.claude/settings.jso
 ## Not here yet
 
 The Haiku query planner and the "was it used" counter in the Claude Code UI need a mod. They come in a later PR, after the mod API is checked.
+
+## Haiku planner and the used count (0.2.0)
+
+- A mod (`hooks/register.ts`) asks Haiku for 2-4 search queries before the hook runs. It writes them to `${CLAUDE_PLUGIN_DATA}/plans/<key>.json`. The hook reads the file once and deletes it.
+- Cap: 4 s for the planner. If it is late, fails, or mods are blocked, the hook searches once with the prompt. The hook never waits for the mod.
+- The hook logs what it injected to `${CLAUDE_PLUGIN_DATA}/injected/<session>.jsonl`. A Stop hook (`hooks/stop-used.ts`) reads the transcript and writes `used/<session>.json`: a tool call that carries an injected hash or path is a use; a prose mention is "named".
+- The mod shows `memory N injected, M used` in the status line after each turn.

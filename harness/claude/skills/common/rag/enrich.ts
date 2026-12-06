@@ -4,6 +4,7 @@
  */
 import { withRaccoonEnv, type Env } from "./env.ts";
 import { createQueryPipeline, toEnvelope } from "./pipeline.ts";
+import type { PipelinePlannerFn } from "./types.ts";
 import { pruneHits, shouldEnrich, toMemoryContext, type MemoryHit } from "./rag-core.ts";
 
 export interface EnrichPorts {
@@ -15,6 +16,8 @@ export interface EnrichPorts {
 	/** Chat model registry for the planner; absent means one plain query. */
 	registry?: unknown;
 	model?: unknown;
+	/** A plan made elsewhere (the Claude mod). Replaces the registry planner when set. */
+	plan?: PipelinePlannerFn;
 }
 
 export interface EnrichInput {
@@ -24,7 +27,7 @@ export interface EnrichInput {
 }
 
 export type EnrichOutcome =
-	| { status: "enriched"; context: string; hashes: string[]; query: string; pipeline: string; queries: string[] }
+	| { status: "enriched"; context: string; hashes: string[]; query: string; entries: Array<{ hash: string; path: string }>; pipeline: string; queries: string[] }
 	| { status: "skipped"; reason: string };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -62,6 +65,7 @@ export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Prom
 				ports.call("query", { projectId, sessionId, query, limit }, Math.min(ms, timeoutMs)),
 			registry: ports.registry,
 			model: ports.model,
+			...(ports.plan ? { plan: ports.plan } : {}),
 			env,
 		});
 		const result = await pipeline.retrieveResult({ query: decision.query });
@@ -81,6 +85,7 @@ export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Prom
 			context: toMemoryContext(decision.query, mem, codeHits, { snippetChars }),
 			hashes: [...mem, ...codeHits].map((hit) => hit.hash),
 			query: decision.query,
+			entries: [...mem, ...codeHits].map((hit) => ({ hash: hit.hash, path: (hit.path ?? hit.sourceFile ?? "").trim() })),
 			pipeline: result.reason,
 			queries: result.queries,
 		};
