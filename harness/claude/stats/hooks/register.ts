@@ -78,7 +78,7 @@ export const register: Register = (on) => {
 
   on("command.run", { command: "raccoon-stats" }, async ($) => {
     const stats = await current($, session);
-    const lines = [formatStatus(stats), "🔍 search · 💾 save · ✓ decision (this session, then all time)", ...projectLines(stats)];
+    const lines = [formatStatus(stats), "⌕ search · ↓ save · ✓ decision (this session, then all time)", ...projectLines(stats)];
     return { text: lines.join("\n"), isTextDisplayOnly: true };
   }).catch(() => ({ text: "raccoon-stats: the stored counts could not be read.", isTextDisplayOnly: true }));
 };
