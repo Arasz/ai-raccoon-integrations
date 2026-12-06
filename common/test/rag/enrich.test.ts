@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test";
+import { enrichPrompt, findProjectId, type EnrichPorts } from "../../src/rag/enrich.ts";
+
+const HITS = JSON.stringify({
+	data: {
+		results: [{ hash: "aaa", ranking: 1, path: "/p/docs/a.md", snippet: "alpha decision about retries" }],
+		code: [{ hash: "bbb", ranking: 1, path: "/p/src/b.ts", snippet: "function retry()" }],
+	},
+});
+
+function ports(over: Partial<EnrichPorts> = {}): EnrichPorts & { calls: { tool: string; args: Record<string, unknown> }[] } {
+	const calls: { tool: string; args: Record<string, unknown> }[] = [];
+	return {
+		calls,
+		env: {},
+		readProjectId: () => "proj-1",
+		call: async (tool, args) => {
+			calls.push({ tool, args });
+			return HITS;
+		},
+		...over,
+	};
+}
+
+const LONG = "why does the sync retry loop give up after three attempts in the cloud path";
+
+describe("enrichPrompt", () => {
+	test("returns a memory block with the hashes for an enrichable prompt", async () => {
+		const p = ports();
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
+		expect(out.status).toBe("enriched");
+		if (out.status !== "enriched") return;
+		expect(out.context).toContain("alpha decision about retries");
+		expect(out.context).toContain("/p/src/b.ts");
+		expect(out.hashes).toEqual(["aaa", "bbb"]);
+		expect(p.calls[0]).toMatchObject({ tool: "query", args: { projectId: "proj-1", sessionId: "s1" } });
+	});
+
+	test("a slash command, a short prompt and a control word never search", async () => {
+		for (const prompt of ["/compact", "yes", "ok thanks"]) {
+			const p = ports();
+			const out = await enrichPrompt({ prompt, sessionId: "s1", cwd: "/p" }, p);
+			expect(out.status).toBe("skipped");
+			expect(p.calls).toHaveLength(0);
+		}
+	});
+
+	test("an injected memory block is not enriched again", async () => {
+		const p = ports();
+		const out = await enrichPrompt({ prompt: `Memory context (ai-raccoon query, snippets — query: x):\n${LONG}`, sessionId: "s1", cwd: "/p" }, p);
+		expect(out.status).toBe("skipped");
+		expect(p.calls).toHaveLength(0);
+	});
+
+	test("no project id or no session id skips without a search", async () => {
+		const a = ports({ readProjectId: () => null });
+		expect((await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, a)).status).toBe("skipped");
+		const b = ports();
+		expect((await enrichPrompt({ prompt: LONG, sessionId: "", cwd: "/p" }, b)).status).toBe("skipped");
+		expect(a.calls.length + b.calls.length).toBe(0);
+	});
+
+	test("RACCOON_RAG=0 and the legacy AI_BADGER-free off switch turn it off", async () => {
+		const p = ports({ env: { RACCOON_RAG: "0" } });
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
+		expect(out).toMatchObject({ status: "skipped", reason: "disabled" });
+		expect(p.calls).toHaveLength(0);
+	});
+
+	test("a failing bank skips and never throws", async () => {
+		const p = ports({
+			call: async () => {
+				throw new Error("bank down");
+			},
+		});
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
+		expect(out).toMatchObject({ status: "skipped" });
+	});
+
+	test("no hits skips", async () => {
+		const p = ports({ call: async () => JSON.stringify({ data: { results: [], code: [] } }) });
+		expect(await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p)).toMatchObject({ status: "skipped", reason: "no-hits" });
+	});
+
+	test("garbage from the bank skips instead of throwing", async () => {
+		const p = ports({ call: async () => "not json" });
+		expect((await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p)).status).toBe("skipped");
+	});
+});
+
+describe("findProjectId", () => {
+	test("AI_BADGER_PROJECT_ID wins", () => {
+		expect(findProjectId("/a/b", { AI_BADGER_PROJECT_ID: "x" }, () => null)).toBe("x");
+	});
+
+	test("the nearest .ai-badger/project-id above cwd wins, trimmed", () => {
+		const files: Record<string, string> = { "/a/.ai-badger/project-id": " id-a \n" };
+		expect(findProjectId("/a/b/c", {}, (p) => files[p] ?? null)).toBe("id-a");
+	});
+
+	test("none found is null", () => {
+		expect(findProjectId("/a/b", {}, () => null)).toBeNull();
+	});
+});

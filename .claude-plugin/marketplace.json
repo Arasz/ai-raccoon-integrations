@@ -17,6 +17,11 @@
       "name": "raccoon-stats",
       "source": "./harness/claude/stats",
       "description": "Status line and /raccoon-stats: counts of ai-raccoon search, save and decision calls. Numbers only. Needs mods enabled."
+    },
+    {
+      "name": "raccoon-rag",
+      "source": "./harness/claude/rag",
+      "description": "Adds ai-raccoon memory context to each substantial prompt (command hook, works when mods are blocked)."
     }
   ]
 }
