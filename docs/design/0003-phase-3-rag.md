@@ -42,3 +42,10 @@ Six findings were deferred at first. All six are fixed with tests in `common/tes
 - Search responses are shape-checked. One bad planned response does not discard earlier hits.
 - The Jev response body read sits inside the timeout and abort race.
 - The snippet block shows each entry's hash as `(rank N, hash H)`. The pi card still hides it.
+
+## Verified live (2026-12-06)
+
+- pi: `/skill:` prompt, real binary, free OpenRouter model: one memory block with hashes. With pi-badger's old copies also installed: two blocks, so the README says to remove them.
+- Pipeline: `scripts/live-rag.ts` ran planner, search, Jev score and merge on a free model: `pipeline=ok`, 4 planned queries, 5 hits, about 10 s per prompt.
+- Claude hook: run by hand against the real binary: valid `additionalContext`.
+- `memory_broker_hook` runs only on SessionStart and SessionEnd. It is not a second injector. The kill switch is needed for `memory_context_hook` only.

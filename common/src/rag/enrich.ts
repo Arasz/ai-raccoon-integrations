@@ -24,7 +24,7 @@ export interface EnrichInput {
 }
 
 export type EnrichOutcome =
-	| { status: "enriched"; context: string; hashes: string[]; query: string }
+	| { status: "enriched"; context: string; hashes: string[]; query: string; pipeline: string; queries: string[] }
 	| { status: "skipped"; reason: string };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -81,6 +81,8 @@ export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Prom
 			context: toMemoryContext(decision.query, mem, codeHits, { snippetChars }),
 			hashes: [...mem, ...codeHits].map((hit) => hit.hash),
 			query: decision.query,
+			pipeline: result.reason,
+			queries: result.queries,
 		};
 	} catch (error) {
 		return skip(`error: ${error instanceof Error ? error.message : String(error)}`);

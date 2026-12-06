@@ -36,6 +36,26 @@ describe("enrichPrompt", () => {
 		expect(p.calls[0]).toMatchObject({ tool: "query", args: { projectId: "proj-1", sessionId: "s1" } });
 	});
 
+	test("without a registry the outcome names the fallback path and the one query", async () => {
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, ports());
+		if (out.status !== "enriched") throw new Error("expected enriched");
+		expect(out.pipeline).toBe("no-model");
+		expect(out.queries).toEqual([]);
+	});
+
+	test("a planner and a scorer give pipeline ok and the planned queries", async () => {
+		const registry = {
+			find: () => ({ id: "m" }),
+			complete: async () => ({ content: [{ type: "text", text: JSON.stringify({ concepts: [{ name: "c", queries: ["retry loop attempts", "cloud sync give up"] }] }) }] }),
+		};
+		const p = ports({ registry, model: { id: "m" }, env: { OPENROUTER_API_KEY: "k", RACCOON_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" } });
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
+		if (out.status !== "enriched") throw new Error("expected enriched");
+		expect(out.pipeline).toBe("ok");
+		expect(out.queries).toEqual(["retry loop attempts", "cloud sync give up"]);
+		expect(p.calls.map((c) => c.args["query"])).toEqual(["retry loop attempts", "cloud sync give up"]);
+	});
+
 	test("a slash command, a short prompt and a control word never search", async () => {
 		for (const prompt of ["/compact", "yes", "ok thanks"]) {
 			const p = ports();
