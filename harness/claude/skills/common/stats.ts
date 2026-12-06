@@ -22,8 +22,8 @@ const DECISION = new Set([
 export const MAX_PROJECTS = 100;
 export const OTHER = "other";
 
-/** Matches the ai-raccoon server under every host spelling: mcp__ai-raccoon__x, mcp__ai_raccoon__x, mcp__plugin_p_ai-raccoon__x. */
-const RACCOON_TOOL = /^mcp__(?:plugin_.+_)?ai[-_]raccoon__(.+)$/;
+/** Matches the server under every host spelling: ai-raccoon or racmem (ADR-0159), as mcp__ai-raccoon__x, mcp__ai_raccoon__x, mcp__racmem__x, mcp__plugin_p_ai-raccoon__x. */
+const RACCOON_TOOL = /^mcp__(?:plugin_.+_)?(?:ai[-_]raccoon|racmem)__(.+)$/;
 
 export const emptyCounts = (): Counts => ({ search: 0, save: 0, decision: 0 });
 
