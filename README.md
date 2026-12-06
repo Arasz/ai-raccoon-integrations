@@ -28,6 +28,28 @@ Restart Claude Code, or run `/reload-plugins`.
 | `/raccoon:share` | Promote a project entry to the shared tier. |
 | `/raccoon:project-id` | Find, check, register or alias the project id of a repository. |
 | `/raccoon:agent-rules` | Add or remove the ai-raccoon rules in your agent instructions file. |
+| `/raccoon:record-decision` | Record a decision before you implement it; find precedents; amend, supersede, export. |
+| `/raccoon:scopes` | Which scope to use: project, shared, all, workspaces. |
+| `/raccoon:projects` | Look up, register and repair project ids at the CLI. |
+| `/raccoon:configuration` | Engines, data root, watches, settings. |
+| `/raccoon:diagnostics` | Read-only checks when memory looks wrong or a tool is missing. |
+| `/raccoon:maintenance` | Repair, re-embed, clean up. Every write asks first. |
+| `/raccoon:tuning` | Grade results and tune retrieval. Measured claims apart from guesses. |
+| `/raccoon:security` | Encryption sources, the loopback token, access tiers, secrets. |
+
+## Optional plugins
+
+| Plugin | What it adds | Needs |
+|---|---|---|
+| `raccoon-stats` | Status line and `/raccoon-stats`: counts of search, save and decision calls. | Mods enabled. |
+| `raccoon-rag` | Memory context added to each substantial prompt (command hook). Setup script turns off ai-badger's memory hook. | bun, the `ai-raccoon` binary. |
+
+```
+/plugin install raccoon-stats@ai-raccoon-integrations
+/plugin install raccoon-rag@ai-raccoon-integrations
+```
+
+Hooks and mods only add to what the skills do. If they are blocked, the skills still work.
 
 ## Without bun
 
@@ -39,7 +61,8 @@ Restart Claude Code, or run `/reload-plugins`.
 
 ## Harnesses
 
-- Claude Code: `harness/claude/skills`.
+- Claude Code: `harness/claude/skills`, `harness/claude/stats`, `harness/claude/rag`.
+- pi: `harness/pi`, the `mem-based-rag` and `query-pipeline` extensions on the shared core in `common/src/rag`.
 - Codex: not built yet, see `harness/codex/README.md`.
 
 ## Development
