@@ -57,3 +57,11 @@ Six findings were deferred at first. All six are fixed with tests in `common/tes
 - **Mod limits.** The mod imports pure files only (`rag-core`, `planner`, `plan-file`). `$.model.complete` runs with `effort: "low"`, `maxTokens: 512` and a hard 4 s cap. Any failure, refusal or timeout writes no plan, and the submission continues.
 - **Status line.** `$.ui.status` is one per plugin, so the rag mod has its own line and does not touch the stats line.
 - **Used signal.** The hook appends what it injected (hashes and paths) to `${CLAUDE_PLUGIN_DATA}/injected/<session>.jsonl`. A `Stop` command hook reads `transcript_path` and counts an injected entry as used when a later tool call carries its hash (`get_entry`), or a Read, Grep, Edit or Write call carries its path. A path or hash only mentioned in assistant text counts as weak and is reported apart. It writes `${CLAUDE_PLUGIN_DATA}/used/<session>.json`. The mod shows the counts at `turn.complete`. The Stop hook works with mods blocked, so only the display needs the mod.
+
+## Measured: Haiku planner against one raw query (2026-12-06)
+
+Method (`scripts/measure-planner.ts`): 14 ADRs from the ai-raccoon bank, one question each made from the ADR title. Raw: one search with the question. Haiku: `claude -p --model haiku` plans 5-6 queries, the first 4 run, results are merged. Hit: the ADR file is in the top 5.
+
+Result: raw 14/14, Haiku union 14/14.
+
+This does not separate the two. The questions contain the title words, so the raw query already finds the ADR (ceiling effect). Haiku loses nothing, and it gains nothing here. Not measured: questions with no title words, and multi-concept prompts, where the planner should help. Until that is measured, the planner cost (up to 4 s, one Haiku call per prompt) is not shown to pay off. It stays optional: the hook works without it.
