@@ -87,3 +87,19 @@ This does not separate the two. The questions contain the title words, so the ra
 - **One status line.** racmem-rag no longer calls `$.ui.status` (drawn as a yellow warning). racmem-stats appends `· rag <n> <p>%`: entries injected this session and the share the agent used. It reads racmem-rag's data folder, beside its own: the entry count from the `injected/` log, and the share from the `used/` file. Until a turn stops there is no `used/` file, and the line shows the count alone (`· rag <n>`). Without racmem-stats no count is shown; without racmem-rag the part is absent.
 - **The Claude Code block names the project id** (pi callers pass none) and the entry type on each section line, so `get_entry` works from the block alone.
 - **Skills run the id script** instead of naming a second skill, which Haiku did not follow.
+
+## Benchmark 2026-12-07: shipped pipeline, and a merge ordering fix
+
+The server's `ranking` is a relevance score (1 is best). `merge.ts`, `pipeline.ts` and `jev-client.ts` sorted it ascending, so unscored candidates were taken worst first. All three now sort it descending.
+
+`scripts/measure-planner.ts`: `enrichPrompt` (pipeline and merge as shipped) against a bank holding `docs/adr`, `explanation`, `how-to` and `reference`; 79 questions written by Sonnet from every second ADR, 39 two-topic pairs, 3 planner runs each. Share of runs with every wanted ADR in the injected block:
+
+| Set | N | Raw prompt | Planned, before fix | Planned, after fix | Planned, returned by some search |
+|---|---|---|---|---|---|
+| Single, no title word | 68 | 57% | 31% | 65% | 94% |
+| Single, shares a title word | 11 | 82% | 61% | 70% | 94% |
+| Two topics | 39 | 13% | 3% | 32% | 72% |
+
+Per question after the fix, planned against raw (majority of 3), wins/losses: 12/7, 0/1, 10/4. These counts are small: the two-topic gain is the clearer one, and the single-question gain may be noise.
+
+Limits: one project's ADRs; questions and planner are both Claude models; the planner ran through `claude -p`, so the mod's 4 s cap was not measured. The earlier benchmark above used its own merge and so did not see this bug. Still open: the merge drops a third of what the searches return, so slot count is the next thing to test.

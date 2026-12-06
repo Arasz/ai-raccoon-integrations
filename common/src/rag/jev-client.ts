@@ -16,7 +16,7 @@
  *    {candidate:{path,kind,excerpt},question},criteria:[4 strings]}}}`;
  *    `state` ≤ 32000 chars, `excerpt` ≤ 500 chars, `path` =
  *    `hit.path ?? hit.sourceFile ?? ""`.
- *  - batches ≤ 12 (`SCORE_BATCH_MAX`), pool cap 48 by server rank, ≤ 3 attempts
+ *  - batches ≤ 12 (`SCORE_BATCH_MAX`), pool cap 48 by server ranking, ≤ 3 attempts
  *    per batch, no backoff; retryable = `server|transport-timeout|malformed|
  *    rate-limited`, everything else is final. A 429's Retry-After is recorded,
  *    never slept on.
@@ -404,16 +404,16 @@ interface PoolEntry {
 function serverRankOf(candidate: PipelineCandidate): number {
 	return typeof candidate.ranking === "number" && Number.isFinite(candidate.ranking)
 		? candidate.ranking
-		: Number.POSITIVE_INFINITY;
+		: Number.NEGATIVE_INFINITY;
 }
 
-/** Stable sort by server rank, then cap at `SCORE_POOL_MAX`. */
+/** Stable sort by server ranking, best first, then cap at `SCORE_POOL_MAX`. */
 function capPool(candidates: readonly PipelineCandidate[]): PoolEntry[] {
 	const decorated = candidates.map((candidate, index) => ({ index, candidate }));
 	decorated.sort((a, b) => {
 		const rankA = serverRankOf(a.candidate);
 		const rankB = serverRankOf(b.candidate);
-		if (rankA !== rankB) return rankA - rankB;
+		if (rankA !== rankB) return rankB - rankA;
 		return a.index - b.index;
 	});
 	return decorated.slice(0, SCORE_POOL_MAX).map((entry, poolIndex) => ({ ...entry, poolIndex }));
