@@ -19,6 +19,8 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run typecheck
       - name: Install the claude CLI
         run: npm install -g @anthropic-ai/claude-code@2.1.337
       - name: Validate the marketplace and the plugin
