@@ -5,6 +5,7 @@ let kv = new Map<string, Entry>();
 let failSet = false;
 let outcome: Record<string, unknown> = { result: {} };
 let statuses: (string | undefined)[] = [];
+let drawn: (string | null)[] = [];
 
 /** Stands for the engine beneath the mod: a versioned store, the status line, the command table. */
 function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) {
@@ -28,6 +29,11 @@ function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) 
   });
   on("session.start", (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }));
   on("tool.call", () => outcome);
+  // Stands for the engine's own drawing of the status line.
+  on("ui.render", ($: any, e: any) => {
+    drawn.push(e.props.text);
+    return h($.ui.resolve(e).Text, {}, e.props.text ?? "");
+  });
 }
 
 async function start($: any, on: any) {
@@ -35,8 +41,21 @@ async function start($: any, on: any) {
   failSet = false;
   outcome = { result: {} };
   statuses = [];
+  drawn = [];
   engine(on);
   await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+}
+
+/** What the engine is asked to draw, under a statusLine command that printed `command`. */
+async function statusLine($: any, command: string | null = null): Promise<string | null | undefined> {
+  const ui = await $.ui.mount({
+    plugin: "raccoon-stats",
+    component: "StatusLine",
+    surface: "terminal",
+    props: { text: command, isManaged: false, isWorking: false, maxRows: 5, columns: 120 },
+  });
+  await ui.unmount();
+  return drawn.at(-1);
 }
 
 const stored = () => JSON.parse(JSON.stringify(kv.get("raccoon-stats:v1")?.value));
@@ -53,7 +72,7 @@ test("counts ai-raccoon calls only, stores numbers and project ids only", async 
     projects: { p1: { search: 1, save: 1, decision: 0 } },
   });
   expect(JSON.stringify(stored())).not.toContain("secret");
-  expect(statuses.at(-1)).toBe("raccoon s 1/1/0 · all 1/1/0");
+  expect(await statusLine($)).toBe("mem: session 1/1/0 · all 1/1/0");
 });
 
 test("a denied call and a failed call are not counted", async ($, on) => {
@@ -86,4 +105,11 @@ test("a store that cannot be written leaves the tool result alone", async ($, on
   const result = await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "a" });
 
   expect(result).toMatchObject({ result: { ok: 1 } });
+});
+
+test("the line goes under a statusLine command's output, never into a pinned notice", async ($, on) => {
+  await start($, on);
+
+  expect(await statusLine($, "main | 12%")).toBe("main | 12%\nmem: session 0/0/0 · all 0/0/0");
+  expect(statuses).toEqual([]);
 });
