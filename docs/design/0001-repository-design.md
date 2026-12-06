@@ -14,6 +14,7 @@ Skills and harness integrations for ai-raccoon. ai-raccoon works without this re
     .claude-plugin/marketplace.json
     harness/claude/skills/   plugin `raccoon` (skills only)
     harness/claude/stats/    plugin `raccoon-stats` (phase 2)
+    harness/claude/rag/      plugin `raccoon-rag` (phase 3): command hook; a mod joins it later
     harness/pi/              phase 3
     harness/codex/           README stub
     common/src, common/test  pure logic; no file, process or network access

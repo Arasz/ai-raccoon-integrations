@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const SOURCE = "common/src";
-const COPIES = ["harness/claude/skills/common", "harness/claude/stats/common"];
+const COPIES = ["harness/claude/skills/common", "harness/claude/stats/common", "harness/claude/rag/common"];
 
 /** Every non-directory entry below `dir`, as sorted relative paths. */
 function files(dir: string): string[] {

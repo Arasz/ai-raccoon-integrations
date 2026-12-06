@@ -1,0 +1,33 @@
+# raccoon-rag
+
+Adds ai-raccoon memory context to each substantial prompt. It is a command hook (bun), not a mod, so it keeps working when mods are blocked.
+
+```
+/plugin install raccoon-rag --marketplace Arasz/ai-raccoon-integrations
+```
+
+## What it does
+
+On `UserPromptSubmit` it checks the prompt (not a slash command, not a control word, long enough, not already a memory block). It then runs one `query` against the bank and prints the hits as `additionalContext`, headed `Memory context (ai-raccoon query, snippets …)`, with the entry hashes. If `OPENROUTER_API_KEY` is set, hits are also scored (the pipeline's Jev step). Any failure prints nothing and exits 0.
+
+Needs the `ai-raccoon` (or `racmem`) binary: `RACCOON_RAG_BIN`, else `PATH`, else `~/.dotnet/tools`. It starts the binary with no arguments, so the bank is the one your server uses (`--data-root` is the server's setting).
+
+What leaves the machine: nothing. Retrieved text is untrusted data and is framed that way in the block. Windows: the hook does nothing.
+
+## Use it instead of ai-badger's memory hook
+
+Both hooks inject the same kind of block, and Claude Code does not dedupe hooks. In an ai-badger project run once:
+
+```
+bun ~/.claude/plugins/cache/ai-raccoon-integrations/raccoon-rag/*/scripts/setup.ts --project .
+```
+
+It removes ai-badger's `memory_context_hook.py` entry from `.claude/settings.json` and sets `AI_BADGER_MEMORY_CONTEXT=0` in `.claude/settings.local.json` (per machine, do not commit). The env switch also silences the copy that the ai-badger plugin registers from its own manifest. `den-refresh` can restore the removed entry: run the script again, or with `--check` to test.
+
+## Env
+
+`RACCOON_RAG=0` turns it off. `RACCOON_RAG_MIN_WORDS`, `_MIN_CHARS`, `_TIMEOUT_MS`, `_SNIPPET_CHARS`, `_BIN` tune it. The old `PI_BADGER_MEM_RAG_*` names still work; the new name wins.
+
+## Not here yet
+
+The Haiku query planner and the "was it used" counter in the Claude Code UI need a mod. They come in a later PR, after the mod API is checked.
