@@ -72,7 +72,7 @@
   },
   {
    "item": "used-count-visible",
-   "expected-result": "In a live terminal the injected and used counts appear after the turn. Needs eyes or a screenshot.",
+   "expected-result": "In a live terminal with raccoon-stats installed, the mem line ends with rag, the injected count and the used percentage after the turn; no yellow notice. Needs eyes or a screenshot.",
    "anchor": "harness/claude/rag/README.md"
   }
  ]

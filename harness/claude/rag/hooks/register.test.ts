@@ -85,15 +85,9 @@ test("a model that throws or a missing data folder writes nothing and does not b
   expect(writes).toEqual({});
 });
 
-test("the turn end shows the used counts", async ($, on) => {
+test("the turn end raises no status notice", async ($, on) => {
   reset($, on);
   files["/data/used/sess-1.json"] = JSON.stringify({ injected: 5, used: 2, weak: 1 });
-  await $.turn.complete({ answer: "done" });
-  expect(statuses.at(-1)).toBe("memory 5 injected, 2 used, 1 named");
-});
-
-test("the turn end with no counts leaves the status alone", async ($, on) => {
-  reset($, on);
   await $.turn.complete({ answer: "done" });
   expect(statuses).toEqual([]);
 });

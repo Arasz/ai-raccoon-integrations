@@ -33,4 +33,4 @@ It removes ai-badger's `memory_context_hook.py` entry from `.claude/settings.jso
 - A mod (`hooks/register.ts`) asks Haiku for 2-4 search queries before the hook runs. It writes them to `${CLAUDE_PLUGIN_DATA}/plans/<key>.json`. The hook reads the file once and deletes it.
 - Cap: 4 s for the planner. If it is late, fails, or mods are blocked, the hook searches once with the prompt. The hook never waits for the mod.
 - The hook logs what it injected to `${CLAUDE_PLUGIN_DATA}/injected/<session>.jsonl`. A Stop hook (`hooks/stop-used.ts`) reads the transcript and writes `used/<session>.json`: a tool call that carries an injected hash or path is a use; a prose mention is "named".
-- The mod shows `memory N injected, M used` in the status line after each turn.
+- With `raccoon-stats` installed, its status line ends with `rag N P%`: entries injected this session and the share the agent used.

@@ -100,5 +100,5 @@ describe("load and persisted", () => {
 
 test("formatStatus shows session then all-time counts", () => {
   const stats = record(load({ all: { search: 9, save: 2, decision: 1 } }), "search");
-  expect(formatStatus(stats)).toBe("mem · session ⌕1 ↓0 ✓0 · all ⌕10 ↓2 ✓1");
+  expect(formatStatus(stats)).toBe("mem · session ?1 ↓0 ✓0 · all ?10 ↓2 ✓1");
 });
