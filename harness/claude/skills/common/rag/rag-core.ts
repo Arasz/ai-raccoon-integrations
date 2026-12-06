@@ -281,6 +281,11 @@ function pruneExpanded(items: ExpandedItem[]): ExpandedItem[] {
 	return out;
 }
 
+/** The head of a hit line on one line: stored paths, ranks and hashes must not forge lines of the block. */
+function headLine(head: string): string {
+	return head.replace(/[\r\n\t\v\f\u0085\u2028\u2029]+/g, " ");
+}
+
 /** `, hash <h>`: the id `get_entry` takes, so the agent can fetch the full entry. */
 function hashNote(hit: MemoryHit): string {
 	const hash = (hit.hash ?? "").trim();
@@ -290,7 +295,7 @@ function hashNote(hit: MemoryHit): string {
 function memLine(index: number, hit: MemoryHit, snippetChars: number): string {
 	const rank = hit.ranking ?? "?";
 	const path = effectivePath(hit) || "?";
-	return `[m${index}] ${path} (rank ${rank}${hashNote(hit)}) :: ${oneLine(hit.snippet, snippetChars)}`;
+	return `${headLine(`[m${index}] ${path} (rank ${rank}${hashNote(hit)})`)} :: ${oneLine(hit.snippet, snippetChars)}`;
 }
 
 function codeLine(index: number, hit: MemoryHit, snippetChars: number): string {
@@ -300,7 +305,7 @@ function codeLine(index: number, hit: MemoryHit, snippetChars: number): string {
 			? `:${hit.lineStart}-${hit.lineEnd}`
 			: "";
 	const path = effectivePath(hit) || "?";
-	return `[c${index}] ${path}${lines} (rank ${rank}${hashNote(hit)}) :: ${oneLine(hit.snippet, snippetChars)}`;
+	return `${headLine(`[c${index}] ${path}${lines} (rank ${rank}${hashNote(hit)})`)} :: ${oneLine(hit.snippet, snippetChars)}`;
 }
 
 export interface BlockOpts {
@@ -489,14 +494,14 @@ export function toExpandedMemoryContext(
 	memItems.forEach((item, i) => {
 		const body = item.value !== undefined ? oneLine(item.value, valueChars) : oneLine(item.hit.snippet, opts?.snippetChars ?? 300);
 		const path = expandedPath(item) || "?";
-		lines.push(`[m${i + 1}] ${path}${item.chunk ? ` (${item.chunk})` : ""} :: ${body}`);
+		lines.push(`${headLine(`[m${i + 1}] ${path}${item.chunk ? ` (${item.chunk})` : ""}`)} :: ${body}`);
 	});
 	lines.push("- code (full content below — no further fetch needed):");
 	if (codeItems.length === 0) lines.push("  (no code hits)");
 	codeItems.forEach((item, i) => {
 		const body = item.value !== undefined ? oneLine(item.value, valueChars) : oneLine(item.hit.snippet, opts?.snippetChars ?? 300);
 		const path = expandedPath(item) || "?";
-		lines.push(`[c${i + 1}] ${path}${item.chunk ? ` (${item.chunk})` : ""} :: ${body}`);
+		lines.push(`${headLine(`[c${i + 1}] ${path}${item.chunk ? ` (${item.chunk})` : ""}`)} :: ${body}`);
 	});
 	lines.push(`(values truncated to ${valueChars} chars)`);
 	return lines.join("\n");
