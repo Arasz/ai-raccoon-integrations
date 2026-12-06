@@ -54,12 +54,12 @@ decision tools before 2.6.1 commit the write, but Claude Code rejects the reply.
 tool: check with the CLI and continue.
 
 ```
-ai-raccoon decisions task register --project-id <id> --task-id <task> --title <text>
-ai-raccoon decisions record --project-id <id> --task-id <task> --input decision.json
-ai-raccoon decisions get <decision> --project-id <id> [--history]
-ai-raccoon decisions query --project-id <id> [--query <text>] [--category <name>]
-ai-raccoon decisions export --project-id <id> [--all] --output decisions.json
-ai-raccoon decisions preview --project-id <id> [--all]
+racmem decisions task register --project-id <id> --task-id <task> --title <text>
+racmem decisions record --project-id <id> --task-id <task> --input decision.json
+racmem decisions get <decision> --project-id <id> [--history]
+racmem decisions query --project-id <id> [--query <text>] [--category <name>]
+racmem decisions export --project-id <id> [--all] --output decisions.json
+racmem decisions preview --project-id <id> [--all]
 ```
 
 - `decision.json` holds `title`, `category`, `scenario`, `outcome`, `reasoning` and the optional

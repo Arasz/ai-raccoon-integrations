@@ -95,7 +95,7 @@ test("record-decision names the decision tools and its CLI twin", () => {
   for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "export_decisions"]) {
     expect(body).toContain(`\`${tool}\``);
   }
-  expect(body).toContain("ai-raccoon decisions task register");
+  expect(body).toContain("racmem decisions task register");
   expect(body).toContain("BEFORE you implement");
 });
 
@@ -139,8 +139,8 @@ test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in th
 
 test("diagnostics starts read-only with doctor and logs dump", () => {
   const body = skill("diagnostics").body;
-  expect(body).toContain("ai-raccoon doctor");
-  expect(body).toContain("ai-raccoon logs dump");
+  expect(body).toContain("racmem doctor");
+  expect(body).toContain("racmem logs dump");
 });
 
 test("maintenance asks for confirmation before it writes", () => {

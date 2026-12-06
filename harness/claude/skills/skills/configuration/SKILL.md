@@ -17,10 +17,10 @@ The CLI is the one place that changes settings. No MCP tool configures the serve
 A fresh install has no embedding engine. Search then uses keyword matching alone.
 
 ```
-ai-raccoon model embedding set local      # memory: the bundled model
-ai-raccoon model code set default         # code corpus: the same bundled model
-ai-raccoon settings model show            # inspect both engines
-ai-raccoon doctor                         # bank schema, code engine, embedding settings
+racmem model embedding set local      # memory: the bundled model
+racmem model code set default         # code corpus: the same bundled model
+racmem settings model show            # inspect both engines
+racmem doctor                         # bank schema, code engine, embedding settings
 ```
 
 - `model embedding set local [path]` can take an override path. `model embedding set openai
@@ -39,10 +39,10 @@ put it before the verb, as in `ai-raccoon --data-root <path> doctor`.
 A watch mirrors a file or directory into project memory. Setup order:
 
 ```
-ai-raccoon settings ingest scope add <project-id> <absolute-path>
-ai-raccoon settings watch enable <project-id> true
-ai-raccoon watch add <project-id> <absolute-path>
-ai-raccoon watch status <project-id>
+racmem settings ingest scope add <project-id> <absolute-path>
+racmem settings watch enable <project-id> true
+racmem watch add <project-id> <absolute-path>
+racmem watch status <project-id>
 ```
 
 - The MCP tools `add_watch`, `get_watch_status` and `remove_watch` do the same as `watch add`,
@@ -54,9 +54,9 @@ ai-raccoon watch status <project-id>
 
 ## Settings and environment
 
-`ai-raccoon settings <family>` has these families: `access`, `model`, `retrieval`, `sweep`,
+`racmem settings <family>` has these families: `access`, `model`, `retrieval`, `sweep`,
 `noise`, `queryguard`, `sync`, `ingest`, `watch`, `extract`, `maintenance`, `performance`.
-Run `ai-raccoon settings <family> --help` for its verbs. Most have `show` or `list`.
+Run `racmem settings <family> --help` for its verbs. Most have `show` or `list`.
 
 - Settings are stored in the bank. Launch flags (`--data-root`, `--port`, `--install-scope`) are
   not.

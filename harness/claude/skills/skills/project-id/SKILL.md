@@ -62,11 +62,11 @@ that owns nothing, the script reports `alias NOT active`. Then write the winner 
 ## Without bun
 
 ```
-ai-raccoon project id check <project-id>      # exit 18 unless known; prints the winner of an alias
-ai-raccoon project id get --name <name>       # exit 18 none, 19 several
-ai-raccoon project id register <project-id> --name <name>
-ai-raccoon repair project-ids --diagnose --map <map.json>
-ai-raccoon repair project-ids --apply --map <map.json>
+racmem project id check <project-id>      # exit 18 unless known; prints the winner of an alias
+racmem project id get --name <name>       # exit 18 none, 19 several
+racmem project id register <project-id> --name <name>
+racmem repair project-ids --diagnose --map <map.json>
+racmem repair project-ids --apply --map <map.json>
 ```
 
 The map has three arrays, and the keys are case-sensitive:

@@ -17,15 +17,15 @@ Never run one on the live bank unless the user asked for it.
 
 ## Read-only
 
-- `ai-raccoon repair chunk-index` and `ai-raccoon repair reingest` report only, without `--apply`.
+- `racmem repair chunk-index` and `racmem repair reingest` report only, without `--apply`.
 - `trigger_memory_cleanup` with `dryRun` `true` (default) lists the candidates.
 - `get_store_statistics` shows the pending (not embedded) count.
 
 ## Repair
 
-- WRITE: `ai-raccoon repair chunk-index --apply`. Use it when chunk positions drifted from
+- WRITE: `racmem repair chunk-index --apply`. Use it when chunk positions drifted from
   document order. The server fixes them.
-- WRITE: `ai-raccoon repair reingest --apply`. Use it when a chunker change made stored chunks
+- WRITE: `racmem repair reingest --apply`. Use it when a chunker change made stored chunks
   unreproducible. The server re-ingests on its next maintenance poll.
 
 ## Embeddings
@@ -41,11 +41,11 @@ Never run one on the live bank unless the user asked for it.
   access. A TTL alone does not expire an entry; the rating must also be low.
 - DESTRUCTIVE: `delete_entry` (`hash`, `projectId`).
 - DESTRUCTIVE: `delete_memory_from_ranking` without `hash` clears the whole project queue.
-- DESTRUCTIVE: `ai-raccoon logs prune` deletes log rows past the retention window.
+- DESTRUCTIVE: `racmem logs prune` deletes log rows past the retention window.
 
 ## Sync
 
 - WRITE (sends data out): `sync_to_cloud` (`projectId`). Sync targets come from
-  `ai-raccoon settings sync add ...`. Confirm the target before the first run.
+  `racmem settings sync add ...`. Confirm the target before the first run.
 
 After a step, run `get_store_statistics` again and report what changed.

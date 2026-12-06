@@ -32,8 +32,10 @@ function options(argv: string[]) {
 type Values = ReturnType<typeof options>["values"];
 
 function runner(values: Values): Run {
-  const installed = join(homedir(), ".dotnet", "tools", "ai-raccoon");
-  const bin = values.bin ?? process.env.AI_RACCOON_BIN ?? Bun.which("ai-raccoon") ?? installed;
+  // racmem is the public command from 4.0.0; ai-raccoon is the legacy name of the same tool.
+  const tools = join(homedir(), ".dotnet", "tools");
+  const installed = [join(tools, "racmem"), join(tools, "ai-raccoon")].find((path) => existsSync(path)) ?? join(tools, "racmem");
+  const bin = values.bin ?? process.env.AI_RACCOON_BIN ?? Bun.which("racmem") ?? Bun.which("ai-raccoon") ?? installed;
   // Global options go before the verb. --quiet drops log lines and keeps the result line.
   const globals = ["--quiet"];
   if (values["data-root"]) globals.push("--data-root", resolve(values["data-root"]));
@@ -44,7 +46,7 @@ function runner(values: Values): Run {
     try {
       child = Bun.spawn([bin, ...globals, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     } catch (error) {
-      throw new Error(`cannot run '${bin}': ${(error as Error).message}. Install ai-raccoon or pass --bin.`);
+      throw new Error(`cannot run '${bin}': ${(error as Error).message}. Install racmem or pass --bin.`);
     }
     const [stdout, stderr, code] = await Promise.all([
       new Response(child.stdout).text(),
@@ -96,7 +98,7 @@ async function find(values: Values, run: Run): Promise<number> {
       for (const id of result.candidates) console.log(`  ${id}`);
       return 19;
     case "error":
-      console.error(`project-id: ai-raccoon exit ${result.code}: ${result.message}`);
+      console.error(`project-id: racmem exit ${result.code}: ${result.message}`);
       return 1;
   }
 }
@@ -121,7 +123,7 @@ async function alias(from: string, to: string, values: Values, run: Run): Promis
   if (values.apply) {
     // Applying runs the whole map, and a Dropped id loses its entries.
     if ((JSON.parse(after) as { Dropped: string[] }).Dropped.length > 0) {
-      throw new Error(`${mapPath} has Dropped ids, and applying deletes their entries. Review the map and run 'ai-raccoon repair project-ids --apply' yourself.`);
+      throw new Error(`${mapPath} has Dropped ids, and applying deletes their entries. Review the map and run 'racmem repair project-ids --apply' yourself.`);
     }
     const winner = await checked(run, to);
     if (winner.status !== "known" || winner.id !== to) {
