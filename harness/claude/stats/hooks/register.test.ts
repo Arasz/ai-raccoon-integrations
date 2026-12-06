@@ -32,7 +32,8 @@ function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) 
   // Stands for the engine's own drawing of the status line.
   on("ui.render", ($: any, e: any) => {
     drawn.push(e.props.text);
-    return h($.ui.resolve(e).Text, {}, e.props.text ?? "");
+    // Escape codes belong to `text` alone; an element child that holds one is refused.
+    return h($.ui.resolve(e).Text, {}, "");
   });
 }
 
