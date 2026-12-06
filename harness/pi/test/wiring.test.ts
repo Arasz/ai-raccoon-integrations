@@ -969,8 +969,8 @@ describe("card UI: bullets, no prefixes, relative paths (display-only)", () => {
 		const content = String(r?.message?.content ?? "");
 
 		// LLM block untouched: prefixes + absolute paths + rank intact.
-		expect(content).toContain("[m1] /tmp/wiring-card/docs/a.md (rank 1)");
-		expect(content).toContain("[c1] /tmp/wiring-card/src/a.ts:10-20 (rank 1)");
+		expect(content).toContain("[m1] /tmp/wiring-card/docs/a.md (rank 1, hash m1)");
+		expect(content).toContain("[c1] /tmp/wiring-card/src/a.ts:10-20 (rank 1, hash c1)");
 
 		// Display paths ride in details, cwd-relative.
 		expect(r?.message?.details?.memDisplay).toEqual(["docs/a.md", "docs/b.md"]);

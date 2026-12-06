@@ -333,8 +333,8 @@ type AttemptOutcome =
 	| { readonly status: "skipped"; readonly reason: "deadline" | "aborted" };
 
 /**
- * One attempt: race the injected fetch against the injected scheduler timer and
- * the caller's abort signal. The timeout aborts the per-attempt controller so
+ * One attempt: race the injected fetch and its body read against the injected
+ * scheduler timer and the caller's abort signal. The timeout aborts the per-attempt controller so
  * the fetch's `init.signal.aborted` is observable; every armed timer is cleared.
  */
 async function attemptScore(
@@ -358,7 +358,10 @@ async function attemptScore(
 				body,
 				signal: controller.signal,
 			})
-			.then((response) => ({ kind: "response" as const, response }));
+			.then(async (response) => ({
+				kind: "outcome" as const,
+				outcome: await classifyScoreResponse(response, names),
+			}));
 		const timeoutPromise = new Promise<{ kind: "timeout" }>((resolve) => {
 			timer = deps.scheduler.setTimeout(() => {
 				controller.abort();
@@ -381,7 +384,7 @@ async function attemptScore(
 			};
 		}
 		if (winner.kind === "aborted") return { status: "skipped", reason: "aborted" };
-		return await classifyScoreResponse(winner.response, names);
+		return winner.outcome;
 	} catch {
 		return { status: "error", kind: "transport-timeout", detail: "score request failed in transport" };
 	} finally {
