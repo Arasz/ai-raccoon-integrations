@@ -4,7 +4,24 @@ import { join } from "node:path";
 import { rulesBlock } from "../common/src/agent-rules.ts";
 import { plugin } from "./helpers.ts";
 
-const names = ["agent-rules", "diagnostics", "find", "maintenance", "project-id", "remember", "retrieve", "save", "search", "security", "share", "tuning"];
+const names = [
+  "agent-rules",
+  "configuration",
+  "diagnostics",
+  "find",
+  "maintenance",
+  "project-id",
+  "projects",
+  "record-decision",
+  "remember",
+  "retrieve",
+  "save",
+  "scopes",
+  "search",
+  "security",
+  "share",
+  "tuning",
+];
 const aliases: Record<string, string> = { find: "search", retrieve: "search", remember: "save" };
 const dir = join(plugin, "skills");
 
@@ -61,6 +78,63 @@ test.each(["project-id", "agent-rules"])("%s runs its script", (name) => {
 
 test("the block printed for use without bun is the block the script writes", () => {
   expect(skill("agent-rules").body).toContain(rulesBlock());
+});
+
+const toolSources = join(process.env.AI_RACCOON_REPO ?? join(import.meta.dir, "../../ai-raccoon"), "src/AiRaccoon/Tools");
+
+const edgeKinds = new Set(["depends_on"]);
+
+/** Every snake_case name in backticks (the tool names) of a skill body. */
+function toolNames(text: string): string[] {
+  const names = text.match(/`([a-z]+(?:_[a-z]+)+)`/g) ?? [];
+  return [...new Set(names.map((n) => n.slice(1, -1)))];
+}
+
+test("record-decision names the decision tools and its CLI twin", () => {
+  const { body } = skill("record-decision");
+  for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "export_decisions"]) {
+    expect(body).toContain(`\`${tool}\``);
+  }
+  expect(body).toContain("ai-raccoon decisions task register");
+  expect(body).toContain("BEFORE you implement");
+});
+
+test("scopes names every scope value and the workspace tools", () => {
+  const { body } = skill("scopes");
+  for (const word of ["`all`", "`project`", "`shared`", "initialize_workspace", "get_workspace_status", "close_workspace", "discard_workspace", "share_memory"]) {
+    expect(body).toContain(word);
+  }
+});
+
+test("projects points at project-id and the real CLI verbs", () => {
+  const { body } = skill("projects");
+  expect(body).toContain("raccoon:project-id");
+  for (const verb of ["project id get --name", "project id check", "project id register", "get_project_id", "save_project_id_token"]) {
+    expect(body).toContain(verb);
+  }
+});
+
+test("configuration gives the engine commands and the watch tools", () => {
+  const { body } = skill("configuration");
+  for (const text of ["model embedding set local", "model code set default", "--data-root", "add_watch", "get_watch_status", "remove_watch"]) {
+    expect(body).toContain(text);
+  }
+});
+
+test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in the ai-raccoon sources", () => {
+  const known = readdirSync(toolSources)
+    .filter((f) => f.endsWith(".cs"))
+    .map((f) => readFileSync(join(toolSources, f), "utf8"))
+    .join("\n");
+  const snake = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase();
+  const constants = [...known.matchAll(/public const string \w+ = "([a-z_]+)"/g)].map((m) => m[1]);
+  expect(constants.length).toBeGreaterThan(20);
+  const options = new Set([...constants, ...[...known.matchAll(/ToolNames\.(\w+)/g)].map((m) => snake(m[1]!))]);
+  for (const name of ["record-decision", "scopes", "projects", "configuration"]) {
+    const tools = toolNames(skill(name).body).filter((t) => !edgeKinds.has(t));
+    expect(tools.length).toBeGreaterThan(0);
+    for (const tool of tools) expect([name, tool, options.has(tool)]).toEqual([name, tool, true]);
+  }
 });
 
 test("diagnostics starts read-only with doctor and logs dump", () => {
