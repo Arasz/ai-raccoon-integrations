@@ -51,6 +51,7 @@ bun run typecheck
 bun run sync        # copy common/src into the plugin
 claude plugin validate .
 claude plugin validate harness/claude/skills
+bun run verify:install
 ```
 
 Design: [docs/design](docs/design).

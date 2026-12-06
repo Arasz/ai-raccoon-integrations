@@ -29,3 +29,5 @@ jobs:
           export CLAUDE_CONFIG_DIR="$(mktemp -d)"
           claude plugin validate .
           claude plugin validate harness/claude/skills
+      - name: Install the plugin and run its scripts from the cache
+        run: bun run verify:install
