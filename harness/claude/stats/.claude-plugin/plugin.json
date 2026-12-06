@@ -1,6 +1,6 @@
 {
   "name": "raccoon-stats",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Status line and /raccoon-stats: counts of ai-raccoon search, save and decision calls. Logs numbers only, never query or note text.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/ai-raccoon-integrations",
