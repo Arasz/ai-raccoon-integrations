@@ -72,7 +72,7 @@ test("counts ai-raccoon calls only, stores numbers and project ids only", async 
     projects: { p1: { search: 1, save: 1, decision: 0 } },
   });
   expect(JSON.stringify(stored())).not.toContain("secret");
-  expect(await statusLine($)).toBe("mem: (↺1 ✎1 ◆0) · all (↺1 ✎1 ◆0)");
+  expect(await statusLine($)).toBe("mem: (🔍1 💾1 ✓0) · all (🔍1 💾1 ✓0)");
 });
 
 test("a denied call and a failed call are not counted", async ($, on) => {
@@ -110,6 +110,6 @@ test("a store that cannot be written leaves the tool result alone", async ($, on
 test("the line goes under a statusLine command's output, never into a pinned notice", async ($, on) => {
   await start($, on);
 
-  expect(await statusLine($, "main | 12%")).toBe("main | 12%\nmem: (↺0 ✎0 ◆0) · all (↺0 ✎0 ◆0)");
+  expect(await statusLine($, "main | 12%")).toBe("main | 12%\nmem: (🔍0 💾0 ✓0) · all (🔍0 💾0 ✓0)");
   expect(statuses).toEqual([]);
 });

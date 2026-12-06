@@ -83,10 +83,10 @@ export const persisted = (stats: Stats): Pick<Stats, "all" | "projects"> => ({
 });
 
 /**
- * Returns the one-line status text, for example `mem: (↺3 ✎1 ◆0) · all (↺120 ✎14 ◆5)`
+ * Returns the one-line status text, for example `mem: (🔍3 💾1 ✓0) · all (🔍120 💾14 ✓5)`
  * (search/save/decision, this session then all time).
  */
 export function formatStatus(stats: Stats): string {
-  const line = (c: Counts) => `(↺${c.search} ✎${c.save} ◆${c.decision})`;
+  const line = (c: Counts) => `(🔍${c.search} 💾${c.save} ✓${c.decision})`;
   return `mem: ${line(stats.session)} · all ${line(stats.all)}`;
 }
