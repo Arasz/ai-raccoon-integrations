@@ -19,7 +19,9 @@ Take the first that exists:
 2. The `raccoon:project-id` skill.
 3. The `get_project_id` tool, with `name` set to the repository name.
 
-With no registered project, search the shared tier alone: `projectId` `shared`, `scope` `shared`.
+Search the shared tier alone (`projectId` `shared`, `scope` `shared`) only after steps 2 or 3 have
+answered that no project is registered. The shared tier does not hold project memory, so say that
+the project was not searched.
 
 ## Query
 

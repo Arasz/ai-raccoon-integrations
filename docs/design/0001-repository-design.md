@@ -36,3 +36,9 @@ A marked block in `.ai-badger/CLAUDE.md` when it exists (with the project id), o
 
 ## Left alone
 ai-badger's `ai-raccoon-memory` skill and memory-first gate. Both installed can mean two skills answer one request.
+
+## Open items
+- Phase 2: check how a mod status line coexists with a `statusLine` in the user's settings, and whether a `statusLine` command can be the fallback when mods are blocked.
+- Phase 3: before porting `mem-based-rag`, list what ai-badger's existing Claude memory-context hook does. Two hooks that inject memory context on one prompt would inject it twice.
+- Agent rules in an ai-badger project: the block goes to `.ai-badger/CLAUDE.md`, and the root `CLAUDE.md` that Claude Code loads at start gets it only at the next re-scaffold.
+- Aliases: `ai-raccoon repair project-ids --apply` commits nothing when no id has something to fold, delete or retire (read in the ai-raccoon source, 2.11.2). So an id that owns nothing gets no alias. The `project-id` script reports this; a direct alias command would belong in ai-raccoon.
