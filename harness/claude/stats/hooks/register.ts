@@ -42,10 +42,19 @@ async function count($: EngineInterface, session: Counts, kind: Kind, projectId:
 
 export const register: Register = (on) => {
   let session: Counts = emptyCounts();
+  let shown: string | undefined;
+
+  // The dim status line, not `$.ui.status`: that one is drawn as a warning notice under the plugin's name.
+  on("ui.render", { component: "StatusLine" }, ($, e, next) => {
+    if (shown === undefined) return next(e);
+    const text = [e.props.text, shown].filter(Boolean).join("\n");
+    return next({ ...e, props: { ...e.props, text } });
+  }).catch(($, e, next) => next(e));
 
   on("session.start", async ($, e, next) => {
     session = emptyCounts();
-    $.ui.status(formatStatus(await current($, session)));
+    shown = formatStatus(await current($, session));
+    $.ui.invalidate("ui.render");
     try {
       await $.command.register({ name: "raccoon-stats", description: "ai-raccoon call counts: session, all time, per project" });
     } catch {
@@ -62,7 +71,8 @@ export const register: Register = (on) => {
 
     const after = await count($, session, kind, projectOf(e));
     session = after.session;
-    $.ui.status(formatStatus(after));
+    shown = formatStatus(after);
+    $.ui.invalidate("ui.render");
     return ran;
   }).catch(($, e, next) => next(e));
 
