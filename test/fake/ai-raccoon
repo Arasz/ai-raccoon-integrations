@@ -1,0 +1,23 @@
+#!/usr/bin/env bun
+// Stands in for the ai-raccoon CLI so that no test reaches a real bank.
+// FAKE_SCENARIO: JSON file of { "<verb words>": [response, ...] }; the last response repeats.
+// FAKE_LOG: every call is appended there as one JSON array.
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+
+const argv = process.argv.slice(2);
+const log = process.env.FAKE_LOG!;
+const verbs = argv.filter((_, i) => !["--quiet", "--data-root", "--port"].includes(argv[i]!) && !["--data-root", "--port"].includes(argv[i - 1]!));
+const earlier = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as string[]) : [];
+appendFileSync(log, `${JSON.stringify(argv)}\n`);
+
+const scenario = JSON.parse(readFileSync(process.env.FAKE_SCENARIO!, "utf8")) as Record<string, { code?: number; stdout?: string; stderr?: string }[]>;
+const key = Object.keys(scenario).find((candidate) => verbs.join(" ").startsWith(candidate));
+if (!key) {
+  console.error(`fake ai-raccoon: unexpected call: ${verbs.join(" ")}`);
+  process.exit(99);
+}
+const seen = earlier.filter((call) => call.join(" ").includes(key)).length;
+const response = scenario[key]![Math.min(seen, scenario[key]!.length - 1)]!;
+process.stdout.write(response.stdout ?? "");
+process.stderr.write(response.stderr ?? "");
+process.exit(response.code ?? 0);
