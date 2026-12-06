@@ -1,0 +1,125 @@
+{
+ "run": {
+  "date": "2026-12-06",
+  "branch": "task/airint-checklists-ci-bench",
+  "commit": "5ba25a2f9b31706c623dad1c1e25859da79b5d63",
+  "note": "First pass, driven headlessly on the working tree of this branch; live-terminal items skipped."
+ },
+ "derived": {
+  "version": "0.2.1",
+  "commit": "5ba25a2f9b31706c623dad1c1e25859da79b5d63"
+ },
+ "findings-against-prior-runs": [],
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "anchor": "README.md",
+   "expected-result": "diff -r of harness/claude/rag against the newest directory under ~/.claude/plugins/cache/ai-raccoon-integrations/raccoon-rag/ shows no difference in shipped files, and its version equals derived.version.",
+   "command": "read installed_plugins.json",
+   "evidence": "raccoon-rag NOT INSTALLED",
+   "observed-result": "The plugin is not installed on this machine.",
+   "status": "fail",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-injects-seeded-hit",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "A prompt about the seeded token gets a 'Memory context (ai-raccoon query' block that contains the token and an entry hash.",
+   "command": "headless session: claude -p --model haiku --setting-sources '' --plugin-dir <tree> against a scratch bank",
+   "evidence": "Memory context (ai-raccoon query, snippets ... [m1] ... hash b2730dc9...",
+   "observed-result": "Seeded entry injected. Negative control used was RACCOON_RAG=0, not an empty bank.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "agent-sees-the-block",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "Asked to quote the first memory hit without using tools, the agent quotes the seeded token.",
+   "command": "headless session: claude -p --model haiku --setting-sources '' --plugin-dir <tree> against a scratch bank: quote the rule without tools; again with RACCOON_RAG=0",
+   "evidence": "'the quillfen valve is always opened before...'; with RACCOON_RAG=0: NONE",
+   "observed-result": "The agent reads the injected block.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-skips-non-prompts",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "A slash command, a one-word control prompt and RACCOON_RAG=0 produce no block.",
+   "command": "pipe a UserPromptSubmit event into hooks/prompt-context.ts",
+   "evidence": "substantial=827 slash=0 control=0 off=0",
+   "observed-result": "Bytes of output per case.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-fails-silently",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "With RACCOON_RAG_BIN=/nonexistent the hook exits 0, prints nothing and the turn completes.",
+   "command": "same with RACCOON_RAG_BIN=/nonexistent",
+   "evidence": "nobin exit=0, no output",
+   "observed-result": "Silent.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "one-injector-only",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "In an ai-badger project 'bun scripts/setup.ts --project . --check' passes and a prompt gets exactly one memory block.",
+   "command": "none",
+   "evidence": "none",
+   "observed-result": "Needs an ai-badger project with the plugin installed.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs an ai-badger project with the plugin installed."
+  },
+  {
+   "item": "haiku-planner-mod-runs",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "The newest line of CLAUDE_PLUGIN_DATA/injected/<session>.jsonl names the planned pipeline and two or more queries.",
+   "command": "headless session: claude -p --model haiku --setting-sources '' --plugin-dir <tree> against a scratch bank; read CLAUDE_PLUGIN_DATA/injected/<session>.jsonl",
+   "evidence": "pipeline: ok, 5 queries: 'zorblat-7731 calibration rule', ...",
+   "observed-result": "The mod planned. The mods-blocked negative control was not run.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-works-with-mods-blocked",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "With mods blocked the block is still injected.",
+   "command": "run hooks/prompt-context.ts directly, no mod",
+   "evidence": "substantial=827",
+   "observed-result": "Instrument: the hook alone, not a session with mods blocked.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the hook alone, not a session with mods blocked."
+  },
+  {
+   "item": "used-count",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "After the agent calls get_entry on an injected hash, CLAUDE_PLUGIN_DATA/used/<session>.json counts one used entry.",
+   "command": "headless session: claude -p --model haiku --setting-sources '' --plugin-dir <tree> against a scratch bank: get_entry with the project id given in the prompt",
+   "evidence": "{\"injected\":1,\"used\":1}; without the id get_entry failed: 'projectId is required'",
+   "observed-result": "Counting works. The block itself gives no projectId, so an unprompted get_entry can fail.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "used-count-visible",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "In a live terminal the injected and used counts appear after the turn. Needs eyes or a screenshot.",
+   "command": "none",
+   "evidence": "none",
+   "observed-result": "Needs a live terminal.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs a live terminal."
+  }
+ ]
+}

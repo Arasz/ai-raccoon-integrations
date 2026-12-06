@@ -3,7 +3,7 @@
 Adds ai-raccoon memory context to each substantial prompt. It is a command hook (bun), not a mod, so it keeps working when mods are blocked.
 
 ```
-/plugin install raccoon-rag --marketplace Arasz/ai-raccoon-integrations
+/plugin install raccoon-rag --marketplace Arasz/racmem-integrations
 ```
 
 ## What it does
@@ -27,10 +27,6 @@ It removes ai-badger's `memory_context_hook.py` entry from `.claude/settings.jso
 ## Env
 
 `RACCOON_RAG=0` turns it off. `RACCOON_RAG_MIN_WORDS`, `_MIN_CHARS`, `_TIMEOUT_MS`, `_SNIPPET_CHARS`, `_BIN` tune it. The old `PI_BADGER_MEM_RAG_*` names still work; the new name wins.
-
-## Not here yet
-
-The Haiku query planner and the "was it used" counter in the Claude Code UI need a mod. They come in a later PR, after the mod API is checked.
 
 ## Haiku planner and the used count (0.2.0)
 

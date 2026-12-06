@@ -1,0 +1,67 @@
+{
+ "schema": 1,
+ "results-dir": "docs/work/checklist",
+ "rules": [
+  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Skill scripts find the binary on PATH, not through RACCOON_RAG_BIN: put the wrapper on PATH as both racmem and ai-raccoon, or the check writes to the live bank.",
+  "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
+  "Test the tree under review with: claude -p --setting-sources '' --plugin-dir <plugin dir> --output-format stream-json --verbose. The init event lists what the agent can see. Read the installed copy under ~/.claude/plugins/cache only for the install item.",
+  "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry."
+ ],
+ "facts": {
+  "version": {
+   "command": "python3 -c \"import json;print(json.load(open('harness/claude/stats/.claude-plugin/plugin.json'))['version'])\"",
+   "nonzero": false
+  },
+  "commit": {
+   "command": "git rev-parse HEAD",
+   "nonzero": false
+  }
+ },
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "expected-result": "diff -r of harness/claude/stats against the newest directory under ~/.claude/plugins/cache/ai-raccoon-integrations/raccoon-stats/ shows no difference in shipped files, and its version equals derived.version.",
+   "anchor": "README.md",
+   "negative-control": "Compare against the previous version directory: the diff must not be empty."
+  },
+  {
+   "item": "mod-loads",
+   "expected-result": "A session with the mod and --debug logs no 'raccoon-stats: ... hook skipped' or 'did not load' line, and /raccoon-stats is a listed command.",
+   "anchor": "harness/claude/stats/README.md",
+   "negative-control": "Break register.ts in a scratch copy: the debug log must name the load failure."
+  },
+  {
+   "item": "status-line-look",
+   "expected-result": "In a live terminal the line reads 'mem · session ⌕N ↓N ✓N · all ⌕N ↓N ✓N': mem blue, counts white, labels dim, no warning sign, no plugin-name prefix. Needs eyes or a screenshot.",
+   "anchor": "harness/claude/stats/README.md"
+  },
+  {
+   "item": "status-line-keeps-user-command",
+   "expected-result": "With a statusLine command in settings, its output stays and the mem line is drawn under it.",
+   "anchor": "harness/claude/stats/README.md"
+  },
+  {
+   "item": "counts-each-kind",
+   "expected-result": "One query, one add_memory and one record_decision call raise search, save and decision by exactly one each.",
+   "anchor": "harness/claude/stats/README.md",
+   "negative-control": "A Bash call and a get_entry call raise nothing."
+  },
+  {
+   "item": "failed-call-not-counted",
+   "expected-result": "A query with an unregistered project id (tool error) and a denied call leave the counts unchanged.",
+   "anchor": "harness/claude/stats/README.md"
+  },
+  {
+   "item": "counts-survive-restart",
+   "expected-result": "After a restart session counts are 0 and the all-time counts equal the previous ones.",
+   "anchor": "harness/claude/stats/README.md"
+  },
+  {
+   "item": "command-prints-legend",
+   "expected-result": "/raccoon-stats prints the counts, the symbol legend and the project ids used.",
+   "anchor": "harness/claude/stats/README.md",
+   "negative-control": "The output holds no query or note text."
+  }
+ ]
+}

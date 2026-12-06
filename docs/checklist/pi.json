@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "results-dir": "docs/work/checklist",
+ "rules": [
+  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Skill scripts find the binary on PATH, not through RACCOON_RAG_BIN: put the wrapper on PATH as both racmem and ai-raccoon, or the check writes to the live bank.",
+  "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
+  "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry.",
+  "Install the package with -l in a scratch project only; never change the user-wide pi packages."
+ ],
+ "facts": {
+  "commit": {
+   "command": "git rev-parse HEAD",
+   "nonzero": false
+  },
+  "extension-count": {
+   "command": "python3 -c \"import json;print(len(json.load(open('package.json'))['pi']['extensions']))\"",
+   "nonzero": true
+  }
+ },
+ "items": [
+  {
+   "item": "package-installs-and-loads",
+   "expected-result": "'pi install -l <this tree>' in a scratch project loads derived.extension-count extensions with no load error, and /rag and /ask are listed.",
+   "anchor": "harness/pi/README.md",
+   "negative-control": "Without the install /rag is unknown."
+  },
+  {
+   "item": "no-old-copies",
+   "expected-result": "~/.pi/agent/extensions holds neither mem-based-rag nor query-pipeline.",
+   "anchor": "harness/pi/README.md"
+  },
+  {
+   "item": "skill-prompt-gets-one-block",
+   "expected-result": "A /skill:<name> prompt about the seeded token gets exactly one memory block that holds the token.",
+   "anchor": "harness/pi/README.md",
+   "negative-control": "A plain prompt gets none."
+  },
+  {
+   "item": "rag-command",
+   "expected-result": "/rag <token> returns the seeded entry.",
+   "anchor": "harness/pi/README.md",
+   "negative-control": "/rag with an unseeded token returns no entry holding it."
+  },
+  {
+   "item": "ask-command",
+   "expected-result": "/ask answers from the seeded entry.",
+   "anchor": "harness/pi/README.md"
+  },
+  {
+   "item": "kill-switch",
+   "expected-result": "With RACCOON_RAG=0 a /skill: prompt gets no block.",
+   "anchor": "harness/pi/README.md"
+  },
+  {
+   "item": "pipeline-progress",
+   "expected-result": "With a planner model configured, query-pipeline shows progress and the card reports the pipeline path.",
+   "anchor": "docs/design/0003-phase-3-rag.md"
+  }
+ ]
+}

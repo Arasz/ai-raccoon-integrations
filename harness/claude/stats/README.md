@@ -16,7 +16,7 @@ A Claude Code mod. It counts ai-raccoon calls and shows them in the status line.
 
 ## Install
 
-    /plugin marketplace add Arasz/ai-raccoon-integrations
+    /plugin marketplace add Arasz/racmem-integrations
     /plugin install raccoon-stats@ai-raccoon-integrations
 
 Needs Claude Code 2.1.337 or newer with mods enabled. If mods are blocked (`disableAllHooks`, `allowManagedModsOnly`), nothing shows. The `raccoon` skills plugin keeps working, and server-side numbers stay available through `ai-raccoon` diagnostics.
