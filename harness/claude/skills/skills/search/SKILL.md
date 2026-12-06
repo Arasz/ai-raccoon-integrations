@@ -16,8 +16,14 @@ Topic: $ARGUMENTS
 Take the first that exists:
 
 1. The project id named in the project instructions (`CLAUDE.md` or `AGENTS.md`).
-2. The `raccoon:project-id` skill.
-3. The `get_project_id` tool, with `name` set to the repository name.
+2. The `projectId:` line this command prints. Run it before any `get_project_id` call; it reads
+   `.ai-badger/project-id`, then looks up the repository name:
+
+   ```bash
+   bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
+   ```
+
+3. Without `bun`: the `get_project_id` tool, with `name` set to the repository name.
 
 Search the shared tier alone (`projectId` `shared`, `scope` `shared`) only after steps 2 or 3 have
 answered that no project is registered. The shared tier does not hold project memory, so say that

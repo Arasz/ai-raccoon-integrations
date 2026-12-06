@@ -1,6 +1,6 @@
 {
   "name": "raccoon",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Skills for ai-raccoon memory: search, save, share, project ids and agent rules. No hooks.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/racmem-integrations",

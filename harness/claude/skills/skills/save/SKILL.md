@@ -18,8 +18,13 @@ Leave out progress notes, text that the repository already holds, secrets and pe
 
 ## Project id
 
-Take the id from the project instructions, else from the `raccoon:project-id` skill.
-Do not invent one.
+Take the id from the project instructions, else the `projectId:` line this command prints:
+
+```bash
+bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
+```
+
+Do not invent one. When the command finds none, use the `raccoon:project-id` skill.
 
 ## Check for a duplicate
 

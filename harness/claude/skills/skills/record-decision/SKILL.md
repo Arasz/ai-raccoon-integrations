@@ -13,7 +13,11 @@ argument-hint: "[decision]"
 Decision: $ARGUMENTS
 
 Record the decision BEFORE you implement it. Decision tools always need `projectId`; they never
-take it from the working directory. Get it from the project instructions or `raccoon:project-id`.
+take it from the working directory. Take it from the project instructions, else the `projectId:` line this command prints:
+
+```bash
+bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
+```
 
 ## Record
 

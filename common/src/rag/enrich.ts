@@ -82,7 +82,7 @@ export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Prom
 		const snippetChars = numeric(env, "PI_BADGER_MEM_RAG_SNIPPET_CHARS", 300, 50, 2000);
 		return {
 			status: "enriched",
-			context: toMemoryContext(decision.query, mem, codeHits, { snippetChars }),
+			context: toMemoryContext(decision.query, mem, codeHits, { snippetChars, projectId }),
 			hashes: [...mem, ...codeHits].map((hit) => hit.hash),
 			query: decision.query,
 			entries: [...mem, ...codeHits].map((hit) => ({ hash: hit.hash, path: (hit.path ?? hit.sourceFile ?? "").trim() })),

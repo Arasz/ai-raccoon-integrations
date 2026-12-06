@@ -81,3 +81,9 @@ This does not separate the two. The questions contain the title words, so the ra
 - "Merged top 5" is a round-robin in the script, not the pipeline's merge with Jev scores. "All results" has up to six times the slots of the raw query.
 - Limits: small N, one run each, and the paraphrased questions were written by Claude after reading the titles (`scripts/planner-questions.json`).
 
+
+## Amendment 2026-12-07: checklist findings
+
+- **One status line.** raccoon-rag no longer calls `$.ui.status` (drawn as a yellow warning). raccoon-stats appends `· rag <n> <p>%`: entries injected this session and the share the agent used. It reads the `used/` file in raccoon-rag's data folder, beside its own. Without raccoon-stats no count is shown; without raccoon-rag the part is absent.
+- **The block names the project id** and the entry type on each section line, so `get_entry` works from the block alone.
+- **Skills run the id script** instead of naming a second skill, which Haiku did not follow.

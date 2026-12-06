@@ -1,5 +1,5 @@
 // Mod half of raccoon-rag. It plans the memory queries with Haiku before the command hook runs them,
-// and shows how many injected entries the agent used. If mods are blocked, the command hook still works alone.
+// raccoon-stats shows how many injected entries the agent used. If mods are blocked, the command hook still works alone.
 import type { EngineInterface, Register } from "claude-code";
 import { encodePlan, planKey } from "../common/rag/plan-file.ts";
 import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "../common/rag/planner.ts";
@@ -58,22 +58,4 @@ export const register: Register = (on) => {
     return next(e);
   });
 
-  on("turn.complete", async ($, e, next) => {
-    try {
-      const dir = await dataDir($);
-      if (dir) {
-        const sessionId = await $.session.id();
-        const used = JSON.parse(await $.fs.read(`${dir}/used/${sessionId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80)}.json`)) as {
-          injected: number;
-          used: number;
-          weak: number;
-        };
-        const named = used.weak > 0 ? `, ${used.weak} named` : "";
-        $.ui.status(`memory ${used.injected} injected, ${used.used} used${named}`);
-      }
-    } catch {
-      // no count yet: leave the line as it is
-    }
-    return next(e);
-  });
 };
