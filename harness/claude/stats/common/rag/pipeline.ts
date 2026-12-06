@@ -266,7 +266,8 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		emit({ stage: "fallback", detail: reason });
 		const left = remaining();
 		if (left < 1_000) return finish({ status: "fallback", reason, mem: [], code: [], ...(lastError !== undefined ? { error: lastError } : {}) });
-		const ms = Math.min(budget.searchMs, Math.max(0, left - budget.scoreMs));
+		// The fallback never scores, so the score budget is not reserved.
+		const ms = Math.min(budget.searchMs, left);
 		emit({ stage: "searching", index: 1, total: 1, query: input.query, concept: "fallback" });
 		const outcome = await race(callSafe(() => deps.search(input.query, budget.searchLimit, ms)), ms);
 		if (outcome.timedOut || outcome.error !== undefined || outcome.value === undefined) {

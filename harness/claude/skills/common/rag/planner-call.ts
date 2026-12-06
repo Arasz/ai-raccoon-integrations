@@ -82,9 +82,8 @@ export function createRegistryPlanner(options: CreateRegistryPlannerOptions): Pi
 			// A signal already aborted before dispatch is a timeout, not a transport error.
 			if (isAborted(signal)) return { status: "fallback", reason: "timeout" };
 
-			const find = registry?.find;
-			const complete = registry?.complete;
-			if (typeof find !== "function" || typeof complete !== "function") {
+			// Call both as methods: a real registry reads `this`.
+			if (typeof registry?.find !== "function" || typeof registry?.complete !== "function") {
 				return { status: "fallback", reason: "no-model" };
 			}
 
@@ -93,7 +92,7 @@ export function createRegistryPlanner(options: CreateRegistryPlannerOptions): Pi
 			if (modelRef !== undefined) {
 				const slash = modelRef.indexOf("/");
 				if (slash < 0) return { status: "fallback", reason: "no-model" };
-				resolved = find(modelRef.slice(0, slash), modelRef.slice(slash + 1));
+				resolved = registry.find(modelRef.slice(0, slash), modelRef.slice(slash + 1));
 			}
 			if (resolved === null || resolved === undefined) return { status: "fallback", reason: "no-model" };
 
@@ -101,7 +100,7 @@ export function createRegistryPlanner(options: CreateRegistryPlannerOptions): Pi
 				systemPrompt: `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`,
 				messages: [{ role: "user", content: buildPlannerUserPrompt(query) }],
 			};
-			const message = await complete(resolved, context, { signal });
+			const message = await registry.complete(resolved, context, { signal });
 
 			if (isAborted(signal)) return { status: "fallback", reason: "timeout" };
 			const messageRecord = typeof message === "object" && message !== null ? (message as AssistantMessageLike) : null;

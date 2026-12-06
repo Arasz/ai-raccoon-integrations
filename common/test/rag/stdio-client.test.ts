@@ -133,4 +133,27 @@ describe("RaccoonStdioClient", () => {
 		expect(children[0]!.stopped).toBe(true);
 		await expect(p).rejects.toThrow("stopped");
 	});
+
+	test("an exit from a retired child does not touch the replacement", async () => {
+		const { children, client } = setup();
+		const first = client.call("query", {}, 1000);
+		client.stop();
+		await expect(first).rejects.toThrow("stopped");
+		const second = client.call("query", {}, 1000);
+		expect(children).toHaveLength(2);
+		children[0]!.die();
+		const c = children[1]!;
+		c.reply({ id: c.sent()[0]!.id, result: { content: [{ type: "text", text: "B" }] } });
+		expect(await second).toBe("B");
+		expect(client.isAlive()).toBe(true);
+	});
+
+	test("a malformed reply rejects instead of hanging", async () => {
+		const { children, client } = setup();
+		const p = client.call("query", {}, 1000);
+		const c = children[0]!;
+		c.reply({ id: c.sent()[0]!.id, result: { content: {} } });
+		await expect(p).rejects.toThrow("malformed");
+		c.emitOut("null\n");
+	});
 });

@@ -61,11 +61,13 @@ export class RaccoonStdioClient {
 		this.child = child;
 		child.onStdout((text) => this.onData(text));
 		child.onExit(() => {
+			if (this.child !== child) return; // a retired child must not touch its replacement
 			this.child = null;
 			this.initPromise = null;
 			this.rejectAll(new Error("ai-raccoon child exited"));
 		});
 		child.onError((error) => {
+			if (this.child !== child) return;
 			this.child = null;
 			this.initPromise = null;
 			this.rejectAll(asError(error));
@@ -85,12 +87,14 @@ export class RaccoonStdioClient {
 	}
 
 	private onLine(line: string): void {
-		let msg: { id?: number; result?: unknown; error?: { message?: string } };
+		let parsed: unknown;
 		try {
-			msg = JSON.parse(line);
+			parsed = JSON.parse(line);
 		} catch {
 			return; // a non-JSON line on stdout: keep framing on later lines
 		}
+		if (typeof parsed !== "object" || parsed === null) return;
+		const msg = parsed as { id?: unknown; result?: unknown; error?: { message?: string } };
 		if (typeof msg.id !== "number") return;
 		const call = this.pending.get(msg.id);
 		if (!call) return;
@@ -100,8 +104,14 @@ export class RaccoonStdioClient {
 			call.reject(new Error(`ai-raccoon: ${msg.error.message ?? "unknown error"}`));
 			return;
 		}
-		const content = (msg.result as { content?: Array<{ type?: string; text?: string }> } | undefined)?.content;
-		const textPart = content?.find((part) => part?.type === "text" && typeof part.text === "string")?.text;
+		const content = (msg.result as { content?: unknown } | null | undefined)?.content;
+		if (content !== undefined && !Array.isArray(content)) {
+			call.reject(new Error("ai-raccoon: malformed reply (content is not a list)"));
+			return;
+		}
+		const textPart = (content as Array<{ type?: string; text?: string }> | undefined)?.find(
+			(part) => part?.type === "text" && typeof part.text === "string",
+		)?.text;
 		// No text envelope resolves raw, so downstream sees "no data" instead of a rejected handshake.
 		call.resolve(textPart ?? JSON.stringify(msg.result ?? null));
 	}

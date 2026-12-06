@@ -403,3 +403,25 @@ describe("createRegistryPlanner — never throws and structural narrowing", () =
 		expect(source).not.toMatch(/require\(\s*["']@earendil-works\/pi-ai["']\s*\)/);
 	});
 });
+
+describe("createRegistryPlanner — method receiver", () => {
+	test("find and complete are called on the registry, so a class registry can read this", async () => {
+		class ClassRegistry {
+			readonly seen: string[] = [];
+			private readonly runtime = "rt";
+			find(_provider: string, _id: string): unknown {
+				this.seen.push(`find:${this.runtime}`);
+				return { id: "m" };
+			}
+			async complete(_model: unknown, _context: unknown, _opts: unknown): Promise<unknown> {
+				this.seen.push(`complete:${this.runtime}`);
+				return { stopReason: "stop", content: [{ type: "text", text: validPlanText() }] };
+			}
+		}
+		const registry = new ClassRegistry();
+		const adapter = createRegistryPlanner({ registry, model: { id: "fb" }, env: { PI_BADGER_QUERY_PIPELINE_PLANNER_MODEL: "p/m" } });
+		const result = await adapter("q", new AbortController().signal, 1000);
+		expect(registry.seen).toEqual(["find:rt", "complete:rt"]);
+		expect(result.status).not.toBe("fallback");
+	});
+});
