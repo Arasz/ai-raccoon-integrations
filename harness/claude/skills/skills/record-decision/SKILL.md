@@ -21,7 +21,7 @@ bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
 
 Exit 19: several projects have this name, so ask the user which one. Exit 18: not registered, so tell
 the user and follow the `raccoon:project-id` skill; register or alias only when they ask. Exit 1:
-report the message.
+report the message. Without `bun`, the `raccoon:project-id` skill lists the `racmem` commands.
 
 ## Record
 
