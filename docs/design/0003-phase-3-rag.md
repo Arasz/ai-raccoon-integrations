@@ -1,6 +1,6 @@
 # 0003 — Phase 3: shared RAG for Claude Code and pi
 
-Status: approved by the owner on 2026-12-06 (form `phase-3-rag`, P1-P8, plus the clarifications below).
+Status: P1-P8 approved by the owner on 2026-12-06. The review amendments and the open items below are unresolved until their PR lands.
 
 ## Decisions
 
@@ -15,14 +15,20 @@ Status: approved by the owner on 2026-12-06 (form `phase-3-rag`, P1-P8, plus the
 | P7 | `/ask` and the cards stay pi-only. The pi extension moves to `harness/pi/`. |
 | P8 | Three PRs: (a) core and ported tests, (b) pi extension, (c) Claude plugin (hook + mod). |
 
+## Review amendments (reviewer round 1)
+
+1. **Process access.** `common/` stays free of file, process and network access (0001). The core takes ports. The stdio MCP client (extracted from pi's `RaccoonClient` in `mem-based-rag/index.ts`) lives in `common/src/rag/stdio-client.ts` and takes an injected `spawn` port. Each harness supplies the real spawner. It spawns the bare binary, like ai-badger's hook and pi do. A flagless child needs a proxy-capable ai-raccoon, so the README pins a minimum version. Extraction is PR (a), step 2.
+2. **Ported tests (PR a).** Seven pure files: `merge`, `parity`, `planner-call`, `planner-parser`, `runner`, `score-client`, `rag-core`. The pi-coupled files (`wiring`, `ask*`, `pipeline-routing`, `extension`) move with the pi glue in PR (b).
+3. **P5.** Setup runs once per project, from the `raccoon` agent-rules/diagnostics skill. `.claude/settings.json` is scaffolded by ai-badger and `den-refresh` can restore the hook, so setup is idempotent and the diagnostics skill re-checks it. `.claude/settings.local.json` is per machine and not committed. "Warns" means: the diagnostics skill reports a memory-context hook entry still present, or `AI_BADGER_MEMORY_CONTEXT` not `0`. Whether the second injector, `memory_broker_hook`, honors that env var is unchecked and is a PR (c) gate. Setup lists the ai-badger hook's behavior first (0001 requires it): bare-binary proxy, a block headed "Memory context", a planner on OpenRouter, an env table. raccoon-rag is the source of truth for the shared core after this phase.
+4. **P6 ordering.** Mod and hook run on the same UserPromptSubmit with no guaranteed order. The hook waits for the plan file for a bounded time (budget under the hook timeout), then falls back to one `query` plus merge. The plan file is keyed by session id plus a prompt hash, lives in a per-user temp directory with mode 0600, and is deleted after use or on session end. The prompt is on disk in plaintext while it lives. The README says what leaves the machine: the prompt goes to the Haiku call through the session's own client.
+5. **Usage tracking.** PR (c) acceptance: a recorded-session corpus and a precision/recall floor for the "used" matcher, set before the UI count ships. A path already present in the prompt does not count.
+6. **Acceptance criteria.** (b): the pi tests stay green after the move, env alias precedence holds, the kill switch works. (c): `claude plugin validate` and `test`, a marketplace entry, `sync:check` with the new plugin directory, a hook-only test with mods blocked, Haiku quality measured before it is the default.
+7. **Layout.** 0001 gains `harness/claude/rag/` (plugin `raccoon-rag`, hook and mod in one plugin: one install, and the hook still runs when the mod is blocked). `harness/pi/` is distributed through pi-badger-integration's registry; its marketplace question stays open until PR (b).
+8. **Risks.** Retrieved hits keep the "untrusted data" framing. The hook exits 0 and stays silent on any failure. On Windows the hook is a no-op until tested.
+9. **Env aliases.** Mapping: `PI_BADGER_MEM_RAG[_X]` to `RACCOON_RAG[_X]`, `PI_BADGER_QUERY_PIPELINE[_X]` to `RACCOON_RAG_PIPELINE[_X]`, `PI_BADGER_JEV_X` to `RACCOON_RAG_JEV_X`. The new name wins. No deprecation warning is logged. Tests in `common/test/rag/env.test.ts`.
+
 ## Open items, settled inside PR (c)
 
-- How the mod hands planned queries to the hook (file in a session-keyed temp path, `$.fs`). Verify the hook can read it.
-- How the mod sees that the hook injected (the doc lists no hook-output event). Fallback: the hook writes a small status file the mod reads.
-- Haiku query quality: measure it on a fixed prompt set against the single-query baseline before making it the default (`measure-when-it-pays` applies: the number decides the default).
-- What counts as "used": a source path or entry hash of an injected hit appears in a later assistant message or tool call. Define the matcher and test it on recorded sessions in PR (c).
-- A plugin subagent file (`agents/`, `model: haiku`) is documented but no hook or mod can start one, so it is not the planner path.
-
-## PR (a) scope
-
-`common/src/rag/*` and `common/test/rag/*`: types, rag-core, pipeline, merge, planner, planner-call, jev-client, plus the ported tests. Pi glue is not touched. Acceptance: ported tests pass, typecheck clean, `sync:check` clean, no pi imports in `common/`.
+- The mod API for writing the plan file and reading hook output (`$.fs`, hook-output events) is unverified.
+- Haiku query quality against the single-query baseline.
+- Whether a plugin subagent file helps: no hook or mod can start one.
