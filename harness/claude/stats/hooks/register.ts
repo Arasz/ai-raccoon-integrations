@@ -47,8 +47,8 @@ export const register: Register = (on) => {
   // The dim status line, not `$.ui.status`: that one is drawn as a warning notice under the plugin's name.
   on("ui.render", { component: "StatusLine" }, ($, e, next) => {
     if (shown === undefined) return next(e);
-    // Blue label; the status line site alone draws escape sequences, so the command reply stays plain.
-    const colored = shown.replace(/^mem/, "\x1b[94mmem\x1b[39m");
+    // Blue label, white counts (22 drops the site's dim, 2 restores it); the status line site alone draws escape sequences, so the command reply stays plain.
+    const colored = shown.replace(/^mem/, "\x1b[94mmem\x1b[39m").replace(/⌕\d+ ↓\d+ ✓\d+/g, "\x1b[22;97m$&\x1b[39;2m");
     const text = [e.props.text, colored].filter(Boolean).join("\n");
     return next({ ...e, props: { ...e.props, text } });
   }).catch(($, e, next) => next(e));
