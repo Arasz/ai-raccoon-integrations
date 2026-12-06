@@ -108,7 +108,7 @@ describe("resolveProjectId", () => {
     ["check", { check: fx.serverTooOld }],
     ["get", { check: fx.checkUnknown, get: fx.serverTooOld }],
     ["register", { check: fx.checkUnknown, get: fx.getNone, register: fx.serverTooOld }],
-  ])("an unexpected exit code from %s stops with the error line, without log noise", async (_, answers) => {
+  ])("an unexpected exit code from %s stops with the error line", async (_, answers) => {
     const { cli } = fake(answers);
     expect(await resolveProjectId({ ...input, fileId: FILE_ID, register: true }, cli)).toEqual({
       kind: "error",

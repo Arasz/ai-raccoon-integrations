@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { chmodSync, lstatSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { plugin, sandbox } from "./helpers.ts";
 
@@ -64,6 +64,29 @@ describe("agent-rules script", () => {
     box.run(script, ["--project-id", "example-repo", "--write"]);
     expect(box.run(script, ["--remove", "--write"]).code).toBe(0);
     expect(box.read(badger)).toBe(doc);
+  });
+
+  test("--write replaces the file in one step and keeps its mode", () => {
+    box.put(user, doc);
+    chmodSync(join(box.root, user), 0o600);
+    const before = statSync(join(box.root, user)).ino;
+    expect(box.run(script, ["--write"]).code).toBe(0);
+    const after = statSync(join(box.root, user));
+    expect(after.ino).not.toBe(before);
+    expect(after.mode & 0o777).toBe(0o600);
+    expect(readdirSync(box.config)).toEqual(["CLAUDE.md"]);
+  });
+
+  test.each([
+    ["an existing", true],
+    ["a missing", false],
+  ])("a symlink to %s file stays a link and its target gets the block", (_, exists) => {
+    box.put("dotfiles/keep", "");
+    if (exists) box.put("dotfiles/CLAUDE.md", doc);
+    symlinkSync("../dotfiles/CLAUDE.md", join(box.root, user));
+    expect(box.run(script, ["--write"]).code).toBe(0);
+    expect(lstatSync(join(box.root, user)).isSymbolicLink()).toBe(true);
+    expect(box.read("dotfiles/CLAUDE.md")).toContain("<!-- ai-raccoon:start -->");
   });
 
   test("an unpaired marker is refused", () => {

@@ -36,23 +36,30 @@ export function rulesBlock(projectId?: string): string {
 }
 
 type Span = { first: number; last: number };
-type Layout = { lines: string[]; block?: Span; wrap?: Span; foreign?: string };
+type Layout = { block?: Span; wrap?: Span; foreign?: string };
 
 /** Finds the block, its keep wrapper and foreign rules. Marker lines inside code fences do not count. */
-function read(text: string): Layout {
-  const lines = text.split(/\r?\n/);
+function read(lines: string[]): Layout {
   const blocks: Span[] = [];
   const keeps: Span[] = [];
   let blockAt: number | undefined;
   let keepAt: number | undefined;
-  let fence: string | undefined;
+  let fence: { run: string; line: number } | undefined;
   let foreign: string | undefined;
 
   lines.forEach((raw, index) => {
     const line = raw.trim();
-    const opened = /^(```|~~~)/.exec(line)?.[1];
-    if (opened) fence = fence === undefined ? opened : fence === opened ? undefined : fence;
-    if (fence !== undefined || opened) return;
+    const [, run, rest] = /^(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (fence) {
+      // Only a bare run of the same character, at least as long, closes a fence.
+      if (run && !rest && run.startsWith(fence.run)) fence = undefined;
+      return;
+    }
+    // A backtick later on the line makes it inline code, not a fence.
+    if (run && !(run.startsWith("`") && rest!.includes("`"))) {
+      fence = { run, line: index + 1 };
+      return;
+    }
 
     if (line === START) {
       if (blockAt !== undefined) throw new Error(`line ${index + 1}: '${START}' opens twice`);
@@ -73,6 +80,8 @@ function read(text: string): Layout {
     }
   });
 
+  // A block added at the end of such a file would be part of the code sample.
+  if (fence) throw new Error(`line ${fence.line}: the code fence is not closed`);
   if (blockAt !== undefined) throw new Error(`line ${blockAt + 1}: '${START}' has no end marker`);
   if (keepAt !== undefined) throw new Error(`line ${keepAt + 1}: keep-start has no keep-end`);
   if (blocks.length > 1) throw new Error("the file has more than one ai-raccoon block");
@@ -85,41 +94,58 @@ function read(text: string): Layout {
       throw new Error("the ai-raccoon block is inside a keep region that holds other text; move it out first");
     }
   }
-  return { lines, block, wrap, foreign };
+  return { block, wrap, foreign };
 }
 
-const eol = (text: string) => (text.includes("\r\n") ? "\r\n" : "\n");
+/** The text as lines that keep their own endings, without the byte order mark. */
+function split(text: string) {
+  const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const parts = text.slice(bom.length).split(/(?<=\n)/);
+  const crlf = parts.filter((part) => part.endsWith("\r\n")).length;
+  const lf = parts.filter((part) => part.endsWith("\n")).length - crlf;
+  const lines = parts.map((part) => part.replace(/\r?\n$/, ""));
+  return { bom, parts, lines, eol: crlf > lf ? "\r\n" : "\n" };
+}
 
 /** Adds the block at the end, or replaces it where it is. `keep` wraps it for ai-badger. */
 export function upsertRules(text: string, options: RulesOptions = {}): UpsertResult {
-  const { lines, block, wrap, foreign } = read(text);
+  const { bom, parts, lines, eol } = split(text);
+  const { block, wrap, foreign } = read(lines);
   if (foreign !== undefined) return { kind: "present", found: foreign };
 
   const body = rulesBlock(options.projectId).split("\n");
-  const wrapped = options.keep && !wrap
+  const wrapped = (options.keep && !wrap
     ? ["<!-- ai-badger:keep-start -->", ...body, "<!-- ai-badger:keep-end -->"]
-    : body;
+    : body).join(eol);
 
   let next: string;
   if (block) {
-    next = lines.toSpliced(block.first, block.last - block.first + 1, ...wrapped).join(eol(text));
+    const ending = parts[block.last]!.slice(lines[block.last]!.length);
+    next = parts.slice(0, block.first).join("") + wrapped + ending + parts.slice(block.last + 1).join("");
   } else {
-    const before = text.replace(/[\r\n]+$/, "");
-    next = (before ? `${before}${eol(text)}${eol(text)}` : "") + wrapped.join(eol(text)) + eol(text);
+    let end = lines.length;
+    while (end > 0 && !lines[end - 1]) end--;
+    const before = parts.slice(0, end).join("").replace(/\r?\n$/, "");
+    next = (before ? `${before}${eol}${eol}` : "") + wrapped + eol;
   }
+  next = bom + next;
   return next === text ? { kind: "unchanged" } : { kind: "changed", text: next };
 }
 
 /** Removes the block and the keep markers that held only the block. */
 export function removeRules(text: string): RemoveResult {
-  const { lines, block, wrap } = read(text);
+  const { bom, parts, lines } = split(text);
+  const { block, wrap } = read(lines);
   if (!block) return { kind: "unchanged" };
 
   const { first, last } = wrap ?? block;
-  const before = lines.slice(0, first);
-  const after = lines.slice(last + 1);
-  while (before.length && !before.at(-1)!.trim()) before.pop();
-  while (after.length && !after[0]!.trim()) after.shift();
-  const kept = before.length && after.length ? [...before, "", ...after] : before.length ? [...before, ""] : after;
-  return { kind: "changed", text: kept.join(eol(text)) };
+  let end = first;
+  while (end > 0 && !lines[end - 1]!.trim()) end--;
+  let start = last + 1;
+  while (start < lines.length && !lines[start]!.trim()) start++;
+  const before = parts.slice(0, end).join("");
+  const after = parts.slice(start).join("");
+  // One blank line stays between the two sides, as it was written above the block.
+  const gap = before && after ? parts[end - 1]!.slice(lines[end - 1]!.length) : "";
+  return { kind: "changed", text: bom + before + gap + after };
 }

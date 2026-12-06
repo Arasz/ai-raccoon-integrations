@@ -1,7 +1,10 @@
 /** What one `ai-raccoon` run produced. */
 export type CliResult = { code: number; stdout: string; stderr: string };
 
-/** The three `ai-raccoon project id` verbs; the caller does the process work. */
+/**
+ * The three `ai-raccoon project id` verbs; the caller does the process work and passes `--quiet`,
+ * so that stderr holds error lines and no log lines.
+ */
 export type ProjectIdCli = {
   check(id: string): Promise<CliResult>;
   getByName(name: string): Promise<CliResult>;
@@ -34,20 +37,6 @@ function lines(text: string): string[] {
   return text.split("\n").map((line) => line.trimEnd()).filter(Boolean);
 }
 
-/** stderr without the `info:`-style log blocks (a level line and its indented lines). */
-export function errorText(stderr: string): string {
-  const kept: string[] = [];
-  let inLog = false;
-  for (const line of lines(stderr)) {
-    if (/^(trce|dbug|info|warn): /.test(line)) inLog = true;
-    else if (!(inLog && /^\s/.test(line))) {
-      inLog = false;
-      kept.push(line);
-    }
-  }
-  return kept.join("\n");
-}
-
 /** The text after one of `prefixes` on a stdout line. */
 function value(result: CliResult, ...prefixes: string[]): string | undefined {
   for (const line of lines(result.stdout)) {
@@ -58,7 +47,7 @@ function value(result: CliResult, ...prefixes: string[]): string | undefined {
 }
 
 function failure(result: CliResult): Resolution {
-  const message = errorText(result.stderr) || result.stdout.trim() || "no output";
+  const message = result.stderr.trim() || result.stdout.trim() || "no output";
   return { kind: "error", code: result.code, message };
 }
 
@@ -90,7 +79,7 @@ export async function resolveProjectId(input: ResolveInput, cli: ProjectIdCli): 
     return projectId ? { kind: "resolved", projectId, source: "name", ...stale } : failure(found);
   }
   if (found.code === SEVERAL) {
-    const candidates = lines(errorText(found.stderr)).filter((line) => SAFE_ID.test(line));
+    const candidates = lines(found.stderr).filter((line) => SAFE_ID.test(line));
     return { kind: "ambiguous", name: input.repoName, candidates };
   }
   if (found.code !== UNKNOWN) return failure(found);

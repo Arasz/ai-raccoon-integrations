@@ -105,6 +105,49 @@ describe("upsertRules", () => {
   });
 });
 
+describe("code fences", () => {
+  test.each([
+    ["a backtick fence", "# A\n```\nopen\n"],
+    ["a tilde fence", "# A\n~~~\nopen\n"],
+    ["a longer fence that a shorter run does not close", "````\n```\n"],
+    ["a fence that a run with text does not close", "```\n```ts\n"],
+  ])("a file that ends inside %s is refused, so no run can add a block in it", (_, text) => {
+    expect(() => upsertRules(text)).toThrow(/code fence/);
+    expect(() => removeRules(text)).toThrow(/code fence/);
+  });
+
+  test.each([
+    ["a shorter run inside a longer fence", "````\n```\n" + START + "\n````\n"],
+    ["another fence character inside", "```\n~~~\n" + START + "\n```\n"],
+    ["a longer closing run", "```\ncode\n`````\n"],
+    ["inline backticks at the start of a line", "```a``` is inline\n"],
+  ])("%s: the block goes after it, and a second run changes nothing", (_, shown) => {
+    const once = changed(upsertRules(shown));
+    expect(once).toBe(`${shown}\n${rulesBlock()}\n`);
+    expect(upsertRules(once)).toEqual({ kind: "unchanged" });
+    expect(removeRules(once)).toEqual({ kind: "changed", text: shown });
+  });
+});
+
+describe("line endings and byte order mark", () => {
+  test.each([
+    ["\n", "a\r\nb\nc\nd\n"],
+    ["\r\n", "a\nb\r\nc\r\nd\r\n"],
+  ])("new lines take the majority ending %j and other lines keep their own", (ending, text) => {
+    const once = changed(upsertRules(text));
+    expect(once).toBe(`${text}${ending}${rulesBlock().split("\n").join(ending)}${ending}`);
+    expect(upsertRules(once)).toEqual({ kind: "unchanged" });
+    expect(removeRules(once)).toEqual({ kind: "changed", text });
+  });
+
+  test("a byte order mark before a block on line 1 survives update, wrap and removal", () => {
+    const old = `\uFEFF${START}\nstale\n${END}\n\n# B\n`;
+    expect(changed(upsertRules(old))).toBe(`\uFEFF${rulesBlock()}\n\n# B\n`);
+    expect(changed(upsertRules(old, { keep: true }))).toStartWith(`\uFEFF${KEEP_START}\n`);
+    expect(removeRules(old)).toEqual({ kind: "changed", text: "\uFEFF# B\n" });
+  });
+});
+
 describe("removeRules", () => {
   test.each([false, true])("removal restores the original text (keep: %p)", (keep) => {
     expect(removeRules(changed(upsertRules(doc, { keep })))).toEqual({ kind: "changed", text: doc });

@@ -2,12 +2,12 @@
 //   project-id.ts [--dir <path>] [--name <repository>] [--register]
 //   project-id.ts alias <alias> <winner> [--write] [--apply]
 // Common: [--data-root <path>] [--port <n>] [--bin <ai-raccoon>]
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { addAlias } from "../../../common/alias-map.ts";
-import { type CliResult, errorText, type ProjectIdCli, resolveProjectId } from "../../../common/project-id.ts";
+import { type CliResult, type ProjectIdCli, resolveProjectId } from "../../../common/project-id.ts";
 import { findRepo } from "../../../lib/repo.ts";
 
 type Run = (...args: string[]) => Promise<CliResult>;
@@ -106,7 +106,7 @@ async function checked(run: Run, id: string) {
   const result = await run("project", "id", "check", id);
   const match = /^(known|unknown|retired) (.+)$/m.exec(result.stdout);
   if (!match || (result.code !== 0 && result.code !== 18)) {
-    throw new Error(`cannot check '${id}': exit ${result.code}: ${errorText(result.stderr) || result.stdout.trim()}`);
+    throw new Error(`cannot check '${id}': exit ${result.code}: ${result.stderr.trim() || result.stdout.trim()}`);
   }
   return { status: match[1]!, id: match[2]!.trim() };
 }
@@ -140,10 +140,12 @@ async function alias(from: string, to: string, values: Values, run: Run): Promis
     let planned = mapPath;
     if (write) {
       if (after !== before) {
-        if (before !== undefined) copyFileSync(mapPath, `${mapPath}.bak`);
+        // An earlier backup may be the only copy of the map as the user wrote it.
+        const backup = existsSync(`${mapPath}.bak`) ? `${mapPath}.${Date.now()}.bak` : `${mapPath}.bak`;
+        if (before !== undefined) copyFileSync(mapPath, backup, constants.COPYFILE_EXCL);
         writeFileSync(`${mapPath}.tmp`, after);
         renameSync(`${mapPath}.tmp`, mapPath);
-        console.log(before === undefined ? "written" : `written; the old map is in ${mapPath}.bak`);
+        console.log(before === undefined ? "written" : `written; the old map is in ${backup}`);
       } else console.log("already in the map");
     } else {
       planned = join(scratch, "project-id-map.json");
@@ -155,14 +157,14 @@ async function alias(from: string, to: string, values: Values, run: Run): Promis
     const diagnosis = await run("repair", "project-ids", "--diagnose", "--map", planned);
     process.stdout.write(diagnosis.stdout);
     if (diagnosis.code !== 0) {
-      console.error(`project-id: diagnose exit ${diagnosis.code}: ${errorText(diagnosis.stderr)}`);
+      console.error(`project-id: diagnose exit ${diagnosis.code}: ${diagnosis.stderr.trim()}`);
       return 1;
     }
     if (!values.apply) return 0;
 
     const applied = await run("repair", "project-ids", "--apply", "--map", mapPath);
     process.stdout.write(applied.stdout);
-    if (applied.code !== 0) console.error(`project-id: apply exit ${applied.code}: ${errorText(applied.stderr)}`);
+    if (applied.code !== 0) console.error(`project-id: apply exit ${applied.code}: ${applied.stderr.trim()}`);
 
     if ((await checked(run, from)).id === to) {
       console.log(`alias active: '${from}' resolves to '${to}'.`);

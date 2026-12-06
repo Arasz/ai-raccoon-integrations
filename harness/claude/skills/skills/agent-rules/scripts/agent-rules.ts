@@ -1,9 +1,11 @@
 // Adds, updates or removes the ai-raccoon rules block in an agent instructions file.
 //   agent-rules.ts [--dir <path>] [--project-id <id>] [--remove] [--write]
 // Prints a diff; writes only with --write.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { removeRules, upsertRules } from "../../../common/agent-rules.ts";
 import { findRepo } from "../../../lib/repo.ts";
@@ -27,6 +29,30 @@ function diff(path: string, before: string, after: string): string {
     ...b.slice(head, b.length - tail).map((line) => `+${line}`),
     ...context(a.slice(a.length - tail, a.length - tail + 3)),
   ].join("\n");
+}
+
+/** The file a chain of symlinks ends at, whether or not it exists yet. */
+function followLinks(path: string): string {
+  for (let hop = 0; hop < 40; hop++) {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) return path;
+    path = resolve(dirname(path), readlinkSync(path));
+  }
+  throw new Error(`too many symlinks at ${path}`);
+}
+
+/** Writes beside the real file and renames, so a reader never sees half a file and a link stays a link. */
+function replaceFile(path: string, text: string) {
+  const real = followLinks(path);
+  mkdirSync(dirname(real), { recursive: true });
+  const mode = statSync(real, { throwIfNoEntry: false })?.mode;
+  const temp = `${real}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, text, { flag: "wx" });
+    if (mode !== undefined) chmodSync(temp, mode & 0o777);
+    renameSync(temp, real);
+  } finally {
+    rmSync(temp, { force: true });
+  }
 }
 
 function main(argv: string[]): number {
@@ -69,8 +95,7 @@ function main(argv: string[]): number {
     console.log("not written: run again with --write.");
     return 0;
   }
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, result.text);
+  replaceFile(target, result.text);
   console.log("written");
   if (inRepo) {
     console.log("The root CLAUDE.md is a generated copy: it gets this change at the next ai-badger re-scaffold.");

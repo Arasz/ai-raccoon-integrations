@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { git, plugin, sandbox, type Scenario } from "./helpers.ts";
 
@@ -29,6 +29,13 @@ describe("project-id resolve", () => {
     box.put("example-repo/src/x", "");
     const result = box.run(script, [], { "project id check": [{ stdout: "known canonical-name\n" }] }, join(box.repo, "src"));
     expect(result.out).toContain("projectId: canonical-name");
+    expect(verbs()).toEqual([`--quiet project id check ${FILE_ID}`]);
+  });
+
+  test("in a worktree it reads an id file that only the main checkout has", () => {
+    git(box.repo, "worktree", "add", "-q", join(box.root, "task-42"));
+    box.put("example-repo/.ai-badger/project-id", FILE_ID);
+    box.run(script, [], { "project id check": [{ stdout: "known canonical-name\n" }] }, join(box.root, "task-42"));
     expect(verbs()).toEqual([`--quiet project id check ${FILE_ID}`]);
   });
 
@@ -90,6 +97,31 @@ describe("project-id alias", () => {
     expect(JSON.parse(box.read(mapPath)).Aliases).toEqual([{ Alias: "old-id", Canonical: "example-repo" }]);
     expect(box.read(`${mapPath}.bak`)).toBe(before);
     expect(verbs().some((call) => call.includes("--apply"))).toBe(false);
+  });
+
+  test("a later --write keeps the first backup and makes another one", () => {
+    const first = JSON.stringify({ Aliases: [], Canonicals: ["x"], Dropped: [] });
+    box.put(mapPath, first);
+    box.run(script, alias("--write"), diagnose);
+    const second = box.read(mapPath);
+    box.run(script, ["alias", "older-id", "example-repo", "--data-root", box.dataRoot, "--write"], diagnose);
+    expect(box.read(`${mapPath}.bak`)).toBe(first);
+    const others = readdirSync(box.dataRoot).filter((file) => file.endsWith(".bak") && file !== "project-id-map.json.bak");
+    expect(others.map((file) => box.read(`data/${file}`))).toEqual([second]);
+  });
+
+  test("--apply refuses a winner that is itself an alias", () => {
+    const result = box.run(script, alias("--apply"), { ...applying, "project id check example-repo": [{ stdout: "known other-name\n" }] });
+    expect(result.code).toBe(1);
+    expect(verbs().some((call) => call.includes("--apply"))).toBe(false);
+    expect(box.exists(mapPath)).toBe(false);
+  });
+
+  test("a failed repair exits 1 even when the alias became active", () => {
+    const result = box.run(script, alias("--apply"), { ...applying, "repair project-ids --apply": [{ code: 44, stderr: "ai-raccoon: stuck\n" }] });
+    expect(result.code).toBe(1);
+    expect(result.out).toContain("alias active");
+    expect(result.err).toContain("apply exit 44: ai-raccoon: stuck");
   });
 
   test("--apply writes, applies and confirms the alias with check", () => {
