@@ -608,11 +608,11 @@ describe("error and tolerance (S10, S11, S12, S15)", () => {
 // ------------------------------------------------------------------ pool, usage, clamp
 
 describe("pool, usage, clamp (C4)", () => {
-	test("C4 pool cap 48 by server rank before batching", async () => {
+	test("C4 pool cap 48 by server ranking before batching", async () => {
 		const stub = answeringStub();
 		const { deps } = depsFor(stub);
-		// rank(h_i) = 50 - i, so the top 48 by rank are h2..h49.
-		const candidates = Array.from({ length: 50 }, (_, i) => cand(`h${i}`, { ranking: 50 - i }));
+		// ranking(h_i) = i, higher is better, so the top 48 are h2..h49.
+		const candidates = Array.from({ length: 50 }, (_, i) => cand(`h${i}`, { ranking: i }));
 		const result = await createJevScorer(deps)(PROMPT, candidates, signal(), DEADLINE);
 
 		expect(stub.calls).toHaveLength(4); // 48 candidates / 12

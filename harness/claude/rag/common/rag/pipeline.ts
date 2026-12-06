@@ -133,14 +133,14 @@ function dedupeQueries(
 }
 
 function serverRank(hit: PipelineCandidate): number {
-	// Plan §2: finite number → itself; numeric string → parsed; anything else → +Infinity.
+	// The server's relevance score: higher is better; anything unreadable sorts last.
 	const raw = hit.ranking;
-	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.POSITIVE_INFINITY;
+	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY;
 	if (typeof raw === "string" && raw.trim() !== "") {
 		const parsed = Number(raw);
 		if (Number.isFinite(parsed)) return parsed;
 	}
-	return Number.POSITIVE_INFINITY;
+	return Number.NEGATIVE_INFINITY;
 }
 
 function annotate(
@@ -416,7 +416,7 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 
 		const pool = poolAll
 			.map((hit, index) => ({ hit, index }))
-			.sort((a, b) => serverRank(a.hit) - serverRank(b.hit) || a.index - b.index)
+			.sort((a, b) => serverRank(b.hit) - serverRank(a.hit) || a.index - b.index)
 			.map((entry) => entry.hit)
 			.slice(0, SCORE_POOL_MAX);
 
