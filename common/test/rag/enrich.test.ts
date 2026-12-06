@@ -56,6 +56,26 @@ describe("enrichPrompt", () => {
 		expect(p.calls.map((c) => c.args["query"])).toEqual(["retry loop attempts", "cloud sync give up"]);
 	});
 
+	test("a plan from the caller replaces the planner call and sets the queries", async () => {
+		const p = ports({
+			plan: async () => ({ status: "ok", plan: { concepts: [{ name: "c", queries: ["from the mod one", "from the mod two"] }] } }),
+			env: { OPENROUTER_API_KEY: "k", RACCOON_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" },
+		});
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
+		if (out.status !== "enriched") throw new Error("expected enriched");
+		expect(out.queries).toEqual(["from the mod one", "from the mod two"]);
+		expect(p.calls.map((c) => c.args["query"])).toEqual(["from the mod one", "from the mod two"]);
+	});
+
+	test("the outcome pairs each injected hash with its path", async () => {
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, ports());
+		if (out.status !== "enriched") throw new Error("expected enriched");
+		expect(out.entries).toEqual([
+			{ hash: "aaa", path: "/p/docs/a.md" },
+			{ hash: "bbb", path: "/p/src/b.ts" },
+		]);
+	});
+
 	test("a slash command, a short prompt and a control word never search", async () => {
 		for (const prompt of ["/compact", "yes", "ok thanks"]) {
 			const p = ports();

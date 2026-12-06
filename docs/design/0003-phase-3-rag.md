@@ -49,3 +49,11 @@ Six findings were deferred at first. All six are fixed with tests in `common/tes
 - Pipeline: `scripts/live-rag.ts` ran planner, search, Jev score and merge on a free model: `pipeline=ok`, 4 planned queries, 5 hits, about 10 s per prompt.
 - Claude hook: run by hand against the real binary: valid `additionalContext`.
 - `memory_broker_hook` runs only on SessionStart and SessionEnd. It is not a second injector. The kill switch is needed for `memory_context_hook` only.
+
+## P6 amendment: how the Haiku plan reaches the hook (verified 2026-12-06)
+
+- **Ordering, measured.** A mod's `prompt.submit` hook that writes a file, then awaits `next(e)`, runs before the command `UserPromptSubmit` hook: marker written at t, command hook ran at t+60 ms and saw the marker, mod resumed at t+114 ms. One `claude -p --plugin-dir` run. So the mod writes the plan before `next(e)` and the hook reads it. No polling, no race.
+- **Plan handoff.** File `${CLAUDE_PLUGIN_DATA}/plans/<key>.json`. `<key>` is a hash of the session id and the trimmed prompt, computed by one pure function that both sides import. The hook reads the file once and deletes it. A missing or invalid file means the hook plans nothing and runs the one plain query. Mods blocked: nothing writes the file, the hook never waits.
+- **Mod limits.** The mod imports pure files only (`rag-core`, `planner`, `plan-file`). `$.model.complete` runs with `effort: "low"`, `maxTokens: 512` and a hard 4 s cap. Any failure, refusal or timeout writes no plan, and the submission continues.
+- **Status line.** `$.ui.status` is one per plugin, so the rag mod has its own line and does not touch the stats line.
+- **Used signal.** The hook appends what it injected (hashes and paths) to `${CLAUDE_PLUGIN_DATA}/injected/<session>.jsonl`. A `Stop` command hook reads `transcript_path` and counts an injected entry as used when a later tool call carries its hash (`get_entry`), or a Read, Grep, Edit or Write call carries its path. A path or hash only mentioned in assistant text counts as weak and is reported apart. It writes `${CLAUDE_PLUGIN_DATA}/used/<session>.json`. The mod shows the counts at `turn.complete`. The Stop hook works with mods blocked, so only the display needs the mod.
