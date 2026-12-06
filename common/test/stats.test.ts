@@ -11,6 +11,9 @@ describe("classify", () => {
     ["mcp__ai-raccoon__transition_decision", "decision"],
     ["mcp__plugin_my_plugin_ai-raccoon__query", "search"],
     ["mcp__ai-raccoon__link_decisions", "decision"],
+    ["mcp__racmem__query", "search"],
+    ["mcp__plugin_raccoon_racmem__add_memory", "save"],
+    ["mcp__racmem__record_decision", "decision"],
   ] as [string, Kind][])("%s is %s", (name, kind) => expect(classify(name)).toBe(kind));
 
   test.each([
