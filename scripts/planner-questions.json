@@ -1,0 +1,16 @@
+{
+  "0004": "How does search take into account where in a document a passage sits, not only what it says?",
+  "0015": "Why do our search quality tests accept a range of scores instead of exact numbers?",
+  "0026": "If I reject a promotion suggestion, why does it never come back, and what keeps global-tier items off the list?",
+  "0038": "Why is the database password not looked up again on every connection?",
+  "0049": "Why can the same text give different vectors on two machines?",
+  "0060": "What happens when someone mistypes a subcommand in the terminal?",
+  "0071": "What do we do with a search string that is too long for the model, and does the caller find out?",
+  "0082": "Which experiment showed that other ways of splitting grid-shaped content retrieve better than the original?",
+  "0093": "How can the source-code model be swapped for one with a different output size without a schema change?",
+  "0104": "Why can the process no longer run the whole backend over standard input and output?",
+  "0115": "Why do we ship our own GPU runtime library for some operating systems?",
+  "0126": "Why is only part of a very long question used for keyword matching?",
+  "0137": "Can a monitored folder feed memory that every repository sees?",
+  "0149": "Where do the hand-run release verification steps belong, and why not in the framework?"
+}

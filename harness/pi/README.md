@@ -15,7 +15,7 @@ The pi extensions `mem-based-rag` and `query-pipeline`, moved from pi-badger-int
 ## Install
 
 ```
-pi install git:github.com/Arasz/ai-raccoon-integrations
+pi install git:github.com/Arasz/racmem-integrations
 ```
 
 `pi install -l <source>` installs for one project. pi ignores project-local packages until you trust the project (`pi --approve`, or answer the prompt).

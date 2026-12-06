@@ -32,6 +32,5 @@ jobs:
           claude plugin validate harness/claude/stats
           claude plugin validate harness/claude/rag
           claude plugin test harness/claude/stats
-          claude plugin test harness/claude/rag
       - name: Install the plugin and run its scripts from the cache
         run: bun run verify:install

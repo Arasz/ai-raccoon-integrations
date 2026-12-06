@@ -1,0 +1,78 @@
+{
+ "schema": 1,
+ "results-dir": "docs/work/checklist",
+ "rules": [
+  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
+  "Test the tree under review with: claude -p --setting-sources '' --plugin-dir <plugin dir> --output-format stream-json --verbose. The init event lists what the agent can see. Read the installed copy under ~/.claude/plugins/cache only for the install item.",
+  "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry."
+ ],
+ "facts": {
+  "version": {
+   "command": "python3 -c \"import json;print(json.load(open('harness/claude/rag/.claude-plugin/plugin.json'))['version'])\"",
+   "nonzero": false
+  },
+  "commit": {
+   "command": "git rev-parse HEAD",
+   "nonzero": false
+  }
+ },
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "expected-result": "diff -r of harness/claude/rag against the newest directory under ~/.claude/plugins/cache/ai-raccoon-integrations/raccoon-rag/ shows no difference in shipped files, and its version equals derived.version.",
+   "anchor": "README.md",
+   "negative-control": "Compare against the previous version directory: the diff must not be empty."
+  },
+  {
+   "item": "hook-injects-seeded-hit",
+   "expected-result": "A prompt about the seeded token gets a 'Memory context (ai-raccoon query' block that contains the token and an entry hash.",
+   "anchor": "harness/claude/rag/README.md",
+   "negative-control": "The same prompt against an empty scratch bank gets no block containing the token."
+  },
+  {
+   "item": "agent-sees-the-block",
+   "expected-result": "Asked to quote the first memory hit without using tools, the agent quotes the seeded token.",
+   "anchor": "harness/claude/rag/README.md",
+   "negative-control": "With RACCOON_RAG=0 it cannot."
+  },
+  {
+   "item": "hook-skips-non-prompts",
+   "expected-result": "A slash command, a one-word control prompt and RACCOON_RAG=0 produce no block.",
+   "anchor": "harness/claude/rag/README.md"
+  },
+  {
+   "item": "hook-fails-silently",
+   "expected-result": "With RACCOON_RAG_BIN=/nonexistent the hook exits 0, prints nothing and the turn completes.",
+   "anchor": "harness/claude/rag/README.md"
+  },
+  {
+   "item": "one-injector-only",
+   "expected-result": "In an ai-badger project 'bun scripts/setup.ts --project . --check' passes and a prompt gets exactly one memory block.",
+   "anchor": "harness/claude/rag/README.md",
+   "negative-control": "Restore ai-badger's hook entry: --check must fail."
+  },
+  {
+   "item": "haiku-planner-mod-runs",
+   "expected-result": "The newest line of CLAUDE_PLUGIN_DATA/injected/<session>.jsonl names the planned pipeline and two or more queries.",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "negative-control": "With mods blocked the line shows one plain query."
+  },
+  {
+   "item": "hook-works-with-mods-blocked",
+   "expected-result": "With mods blocked the block is still injected.",
+   "anchor": "docs/design/0003-phase-3-rag.md"
+  },
+  {
+   "item": "used-count",
+   "expected-result": "After the agent calls get_entry on an injected hash, CLAUDE_PLUGIN_DATA/used/<session>.json counts one used entry.",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "negative-control": "A turn that ignores the block counts zero used."
+  },
+  {
+   "item": "used-count-visible",
+   "expected-result": "In a live terminal the injected and used counts appear after the turn. Needs eyes or a screenshot.",
+   "anchor": "harness/claude/rag/README.md"
+  }
+ ]
+}

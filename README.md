@@ -13,7 +13,7 @@ ai-raccoon works without this repository. This repository makes it easier to use
 ## Install in Claude Code
 
 ```
-/plugin marketplace add Arasz/ai-raccoon-integrations
+/plugin marketplace add Arasz/racmem-integrations
 /plugin install raccoon@ai-raccoon-integrations
 ```
 
