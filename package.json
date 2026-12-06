@@ -5,7 +5,7 @@
   "license": "MIT",
   "packageManager": "bun@1.4.5",
   "scripts": {
-    "test": "bun test ./common/test ./test",
+    "test": "bun test ./common/test ./test ./harness/pi/test",
     "typecheck": "tsc --noEmit",
     "sync": "bun scripts/sync-common.ts",
     "sync:check": "bun scripts/sync-common.ts --check",
@@ -14,6 +14,8 @@
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "typebox": "1.4.2"
   }
 }
