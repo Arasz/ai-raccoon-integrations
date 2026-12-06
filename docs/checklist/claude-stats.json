@@ -3,6 +3,7 @@
  "results-dir": "docs/work/checklist",
  "rules": [
   "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Skill scripts find the binary on PATH, not through RACCOON_RAG_BIN: put the wrapper on PATH as both racmem and ai-raccoon, or the check writes to the live bank.",
   "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
   "Test the tree under review with: claude -p --setting-sources '' --plugin-dir <plugin dir> --output-format stream-json --verbose. The init event lists what the agent can see. Read the installed copy under ~/.claude/plugins/cache only for the install item.",
   "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry."

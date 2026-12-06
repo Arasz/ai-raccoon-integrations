@@ -65,3 +65,19 @@ Method (`scripts/measure-planner.ts`): 14 ADRs from the ai-raccoon bank, one que
 Result: raw 14/14, Haiku union 14/14.
 
 This does not separate the two. The questions contain the title words, so the raw query already finds the ADR (ceiling effect). Haiku loses nothing, and it gains nothing here. Not measured: questions with no title words, and multi-concept prompts, where the planner should help. Until that is measured, the planner cost (up to 4 s, one Haiku call per prompt) is not shown to pay off. It stays optional: the hook works without it.
+
+## Measured: the unmeasured cases (2026-12-06, second run)
+
+`bun scripts/measure-planner.ts titles|paraphrase|pairs`. Same 14 ADRs, bank of that day, Haiku through `claude -p`. Every planned query runs, as in the pipeline.
+
+| Prompts | N | One raw query, top 5 | Haiku, merged top 5 | Haiku, all results |
+|---|---|---|---|---|
+| Title words | 14 | 14 | 14 | 14 |
+| No title words | 14 | 2 | 9 | 12 |
+| Two topics (both ADRs needed) | 7 | 0 | 0 | 4 |
+
+- The planner pays off when the prompt does not use the document's words. This replaces "not shown to pay off" above.
+- Two-topic prompts are found but then cut: 4 of 7 are in the results, none in the top 5. The merge is the limit, not the planner.
+- "Merged top 5" is a round-robin in the script, not the pipeline's merge with Jev scores. "All results" has up to six times the slots of the raw query.
+- Limits: small N, one run each, and the paraphrased questions were written by Claude after reading the titles (`scripts/planner-questions.json`).
+
