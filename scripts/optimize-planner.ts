@@ -13,6 +13,13 @@ const REPEATS = 2;
 const EDITS_PER_STEP = 3;
 const FAILURES = 8;
 const SUCCESSES = 4;
+/** REWRITE=1 replaces the whole instructions each step instead of editing lines. */
+const REWRITE = process.env.REWRITE === "1";
+const RULES = `Rules must be general: never name a topic, product or document from the cases. The reply of the small model must stay the JSON object described from "Output only" onward; do not write that part.`;
+const EDIT_ASK = `Find what the failures share. Propose at most ${EDITS_PER_STEP} small edits. ${RULES}
+Reply with one JSON object only: {"why":"<one sentence>","edits":[{"op":"add","new":"<line>"},{"op":"replace","old":"<exact text>","new":"<text>"},{"op":"delete","old":"<exact text>"}]}`;
+const REWRITE_ASK = `Do not polish the current wording. Choose a materially different strategy for writing the queries (what each query looks like, how many, how topics are split) that addresses what the failures share, and write the complete new instructions. At most 6 queries in total. ${RULES}
+Reply with one JSON object only: {"why":"<one sentence naming the strategy>","instructions":"<the full new instructions>"}`;
 
 const train = loadRows(trainPath!);
 const gate = loadRows(gatePath!);
@@ -85,17 +92,17 @@ ${successes.map(describe).join("\n")}
 EDITS ALREADY TRIED AND REJECTED (do not repeat them):
 ${rejected.join("\n") || "none"}
 
-Find what the failures share. Propose at most ${EDITS_PER_STEP} small edits. Rules must be general: never name a topic, product or document from the cases. Do not edit the part from "Output only" onward.
-Reply with one JSON object only: {"why":"<one sentence>","edits":[{"op":"add","new":"<line>"},{"op":"replace","old":"<exact text>","new":"<text>"},{"op":"delete","old":"<exact text>"}]}`,
+${REWRITE ? REWRITE_ASK : EDIT_ASK}`,
   );
-  let proposal: { why: string; edits: Edit[] };
+  let proposal: { why: string; edits?: Edit[]; instructions?: string };
   try {
     proposal = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
   } catch {
     console.log(`step ${step + 1}: unreadable proposal`);
     continue;
   }
-  const candidate = apply(best, proposal.edits ?? []);
+  const tail = best.slice(best.indexOf("Output only"));
+  const candidate = proposal.instructions ? `${proposal.instructions.trim()}\n\n${tail}` : apply(best, proposal.edits ?? []);
   if (candidate === best) {
     console.log(`step ${step + 1}: no edit applied`);
     continue;
@@ -108,9 +115,9 @@ Reply with one JSON object only: {"why":"<one sentence>","edits":[{"op":"add","n
     best = candidate;
     bestGate = candidateGate;
   } else {
-    rejected.push(JSON.stringify({ edits: proposal.edits, gateChange: +(mean(candidateGate) - mean(bestGate)).toFixed(3) }));
+    rejected.push(JSON.stringify({ edits: proposal.edits, strategy: proposal.instructions ? proposal.why : undefined, gateChange: +(mean(candidateGate) - mean(bestGate)).toFixed(3) }));
   }
-  writeFileSync(join(CACHE, "optimize-log.json"), JSON.stringify(log, null, 2));
-  writeFileSync(join(CACHE, "best-prompt.txt"), best);
+  writeFileSync(join(CACHE, `optimize-log${REWRITE ? "-rewrite" : ""}.json`), JSON.stringify(log, null, 2));
+  writeFileSync(join(CACHE, `best-prompt${REWRITE ? "-rewrite" : ""}.txt`), best);
 }
 process.exit(0);
