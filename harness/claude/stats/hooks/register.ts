@@ -51,7 +51,7 @@ async function ragPart($: EngineInterface): Promise<string> {
     const file = `${dir}/used/${name}.json`;
     if (!(await $.fs.exists(file))) return ` · rag ${count}`;
     const { injected, used } = JSON.parse(await $.fs.read(file)) as { injected: number; used: number };
-    return ` · rag ${count || injected} ${injected > 0 ? Math.round((used / injected) * 100) : 0}%`;
+    return ` · rag ${count} ${injected > 0 ? Math.round((used / injected) * 100) : 0}%`;
   } catch {
     return "";
   }

@@ -133,9 +133,12 @@ test("the line goes under a statusLine command's output, never into a pinned not
 const USED = "/data/raccoon-rag-m/used/sess-1.json";
 const INJECTED = "/data/raccoon-rag-m/injected/sess-1.jsonl";
 
+/** One injection record as raccoon-rag logs it. */
+const injection = (...hashes: string[]) => JSON.stringify({ ts: 1, entries: hashes.map((hash) => ({ hash, path: "" })) }) + "\n";
+
 test("the line ends with this session's rag entries and the share used", async ($, on) => {
   await start($, on);
-  ragFiles = { [USED]: JSON.stringify({ injected: 8, used: 2, weak: 1 }) };
+  ragFiles = { [INJECTED]: injection("a", "b", "c", "d", "e", "f", "g", "h"), [USED]: JSON.stringify({ injected: 8, used: 2, weak: 1 }) };
   await $.turn.complete({ answer: "done" });
   expect(await statusLine($, "")).toContain("· rag \x1b[22;97m8 25%\x1b[39;2m");
 });
@@ -148,13 +151,10 @@ test("raccoon-rag with nothing injected yet reads rag 0", async ($, on) => {
   expect(await statusLine($, "")).not.toContain("%");
 });
 
-/** One injection record as raccoon-rag logs it. */
-const injection = (...hashes: string[]) => JSON.stringify({ ts: 1, entries: hashes.map((hash) => ({ hash, path: "" })) }) + "\n";
-
 test("before the used count exists the line shows the distinct entries injected, with no share", async ($, on) => {
   await start($, on);
-  // Two records share a hash, and the last line is a write cut short.
-  ragFiles = { [INJECTED]: injection("a", "b") + injection("b", "c") + '{"ts":2,"ent' };
+  // Two records share a hash, and a write cut short sits between them.
+  ragFiles = { [INJECTED]: injection("a", "b") + '{"ts":2,"ent\n' + injection("b", "c") };
   await $.turn.complete({ answer: "done" });
   expect(await statusLine($, "")).toContain("· rag \x1b[22;97m3\x1b[39;2m");
   expect(await statusLine($, "")).not.toContain("%");
