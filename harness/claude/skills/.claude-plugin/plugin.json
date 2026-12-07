@@ -1,6 +1,6 @@
 {
   "name": "racmem",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Skills for racmem memory: search, save, share, project ids and agent rules. No hooks.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/racmem-integrations",

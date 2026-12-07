@@ -45,6 +45,12 @@ describe("project-id resolve", () => {
     expect(verbs()).toEqual(["--quiet project id get --name=plain-dir"]);
   });
 
+  test("a bank location goes before the verb of every lookup", () => {
+    box.run(script, ["--data-root", box.dataRoot, "--port", "55123"], notFound);
+    expect(verbs().length).toBeGreaterThan(0);
+    for (const call of verbs()) expect(call).toStartWith(`--quiet --data-root ${box.dataRoot} --port 55123 project id `);
+  });
+
   test("not registered: exit 18, says how, registers nothing", () => {
     const result = box.run(script, [], notFound);
     expect(result.code).toBe(18);
