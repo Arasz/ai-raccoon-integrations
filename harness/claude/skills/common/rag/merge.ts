@@ -22,6 +22,7 @@ export interface MergeCandidate {
 	sourceFile?: string;
 	snippet?: string;
 	ranking?: number | string;
+	position?: number;
 	lineStart?: number;
 	lineEnd?: number;
 	kind?: "memory" | "code";
@@ -79,28 +80,31 @@ function scoreOf(hit: MergeCandidate): number | null {
 	return typeof hit.score === "number" && Number.isFinite(hit.score) ? hit.score : null;
 }
 
-/** Numeric server rank, or +Infinity when absent/non-numeric. */
+/** The server's relevance score (higher is better), or -Infinity when absent/non-numeric. */
 function serverRankOf(hit: MergeCandidate): number {
-	// Plan §2: finite number → itself; numeric string → parsed; anything else → +Infinity.
 	const raw = hit.ranking;
-	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.POSITIVE_INFINITY;
+	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY;
 	if (typeof raw === "string" && raw.trim() !== "") {
 		const parsed = Number(raw);
 		if (Number.isFinite(parsed)) return parsed;
 	}
-	return Number.POSITIVE_INFINITY;
+	return Number.NEGATIVE_INFINITY;
 }
 
-/** Total order: scored before null, score desc, server rank asc, insertion order (stable). */
+/**
+ * Total order: scored before null, score desc, then position in its own search reply
+ * (rankings of different replies do not compare), else server ranking desc; ties keep insertion order.
+ */
 export function compareCandidates(a: MergeCandidate, b: MergeCandidate): number {
 	const aScore = scoreOf(a);
 	const bScore = scoreOf(b);
 	if (aScore !== null && bScore === null) return -1;
 	if (aScore === null && bScore !== null) return 1;
 	if (aScore !== null && bScore !== null && aScore !== bScore) return bScore - aScore;
+	if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
 	const aRank = serverRankOf(a);
 	const bRank = serverRankOf(b);
-	if (aRank !== bRank) return aRank - bRank;
+	if (aRank !== bRank) return bRank - aRank;
 	return 0;
 }
 

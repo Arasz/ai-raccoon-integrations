@@ -110,10 +110,10 @@ describe("runPipeline stage order and sequencing", () => {
 		};
 		const result = await runPipeline({ search, plan, score, env: BASE_ENV }, { query: "raw query" });
 		expect(result.status).toBe("pipeline");
-		expect(calls).toEqual(["plan", "search:q1", "search:q2", "score"]);
+		expect(calls).toEqual(["plan", "search:raw query", "search:q1", "search:q2", "score"]);
 	});
 
-	test("R2 searches run once per planned query, sequentially, never for the input query", async () => {
+	test("R2 searches run sequentially: the input query first, then once per planned query", async () => {
 		let concurrent = 0;
 		let maxConcurrent = 0;
 		const seen: string[] = [];
@@ -126,7 +126,7 @@ describe("runPipeline stage order and sequencing", () => {
 			return envelope([hit(query, `docs/${query}.md`, 1)]);
 		};
 		await runPipeline({ search, plan: OK_PLAN, score: NULL_SCORES, env: BASE_ENV }, { query: "the raw query" });
-		expect(seen).toEqual(["q1", "q2"]);
+		expect(seen).toEqual(["the raw query", "q1", "q2"]);
 		expect(maxConcurrent).toBe(1);
 	});
 
@@ -173,7 +173,7 @@ describe("progress", () => {
 			{ search, plan: OK_PLAN, score, env: BASE_ENV, onProgress: (p) => events.push(p.stage) },
 			{ query: "q" },
 		);
-		expect(events).toEqual(["planning", "searching", "searching", "scoring", "merging"]);
+		expect(events).toEqual(["planning", "searching", "searching", "searching", "scoring", "merging"]);
 	});
 
 	test("R6 a throwing progress callback never breaks the run", async () => {
@@ -305,7 +305,7 @@ describe("budget", () => {
 			return envelope([hit(query, `docs/${query}.md`, 1)]);
 		};
 		const result = await runPipeline({ search, plan: OK_PLAN, score: NULL_SCORES, env: BASE_ENV }, { query: "raw" });
-		expect(searched).toEqual(["q1", "q2"]);
+		expect(searched).toEqual(["raw", "q1", "q2"]);
 		expect(result.status).toBe("pipeline");
 	});
 
@@ -316,7 +316,7 @@ describe("budget", () => {
 			throw new Error("bank down");
 		};
 		const result = await runPipeline({ search, plan: OK_PLAN, score: NULL_SCORES, env: BASE_ENV }, { query: "raw" });
-		expect(searched).toEqual(["q1", "q2", "raw"]);
+		expect(searched).toEqual(["raw", "q1", "q2", "raw"]);
 		expect(result.reason).toBe("search-error");
 	});
 
@@ -346,10 +346,13 @@ describe("failure semantics", () => {
 		expect(result.mem.length).toBeGreaterThan(0);
 	});
 
-	test("R8 zero candidates skip scoring and take the single-query fallback", async () => {
+	test("R8 zero candidates skip scoring and do not search the answered input query again", async () => {
 		let scoreCalls = 0;
-		const search = async (query: string): Promise<string> =>
-			query === "raw" ? envelope([hit("h-raw", "docs/raw.md", 1)]) : envelope([]);
+		const searched: string[] = [];
+		const search = async (query: string): Promise<string> => {
+			searched.push(query);
+			return envelope([]);
+		};
 		const score: PipelineScorerFn = async (_p, candidates) => {
 			scoreCalls += 1;
 			return { results: candidates.map((c) => ({ hash: c.hash, score: 1 })), usage: { input_tokens: 0, output_tokens: 0, cost: 0 }, batches: 1 };
@@ -358,7 +361,7 @@ describe("failure semantics", () => {
 		expect(scoreCalls).toBe(0);
 		expect(result.status).toBe("fallback");
 		expect(result.reason).toBe("no-candidates");
-		expect(result.mem.map((h) => h.hash)).toEqual(["h-raw"]);
+		expect(searched).toEqual(["raw", "q1", "q2"]);
 	});
 
 	test("C4 toEnvelope is the bank envelope on every path", async () => {
@@ -393,12 +396,12 @@ describe("failure semantics", () => {
 			return envelope([hit("h1", "docs/a.md", 1)]);
 		};
 		await runPipeline({ search, plan: OK_PLAN, score: NULL_SCORES, env: BASE_ENV }, { query: "raw" });
-		expect(limits).toEqual([5, 5]);
+		expect(limits).toEqual([5, 5, 5]);
 		await runPipeline(
 			{ search, plan: OK_PLAN, score: NULL_SCORES, env: { ...BASE_ENV, PI_BADGER_QUERY_PIPELINE_SEARCH_LIMIT: "10" } },
 			{ query: "raw" },
 		);
-		expect(limits.slice(2)).toEqual([10, 10]);
+		expect(limits.slice(3)).toEqual([10, 10, 10]);
 	});
 
 	test("C4 counters come from the injected clock", async () => {
@@ -423,7 +426,7 @@ describe("failure semantics", () => {
 			{ query: "q" },
 		);
 		expect(result.plannerMs).toBe(10);
-		expect(result.searchMs).toBe(25);
-		expect(result.latencyMs).toBe(35);
+		expect(result.searchMs).toBe(50);
+		expect(result.latencyMs).toBe(60);
 	});
 });

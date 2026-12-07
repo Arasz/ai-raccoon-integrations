@@ -1,6 +1,6 @@
 {
   "name": "racmem-rag",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Adds racmem memory context to each substantial prompt. A command hook, so it works when mods are blocked.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/racmem-integrations",

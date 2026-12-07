@@ -82,7 +82,7 @@ describe("plan handoff from the mod", () => {
 		const { code, out } = await runHook("prompt-context.ts", { prompt: PROMPT, session_id: "s-plan", cwd: project }, data);
 		expect(code).toBe(0);
 		expect(out).toContain("additionalContext");
-		expect(queries().slice(before)).toEqual(["planned one", "planned two"]);
+		expect(queries().slice(before)).toEqual([PROMPT, "planned one", "planned two"]);
 		expect(existsSync(file)).toBe(false);
 		const record = JSON.parse(readFileSync(join(data, "injected", "s-plan.jsonl"), "utf8").trim()) as { pipeline: string; queries: string[] };
 		expect(record.queries).toEqual(["planned one", "planned two"]);

@@ -338,8 +338,8 @@ describe("docKey — document identity", () => {
 });
 
 describe("server rank parsing (plan §2)", () => {
-	test("M21 a numeric-string ranking sorts as its number, not as +Infinity", () => {
-		const numeric = { hash: "n", score: null, path: "docs/n.md", snippet: "s", ranking: "2", kind: "memory" } as MergeCandidate;
+	test("M21 a numeric-string ranking sorts as its number, not as unreadable", () => {
+		const numeric = { hash: "n", score: null, path: "docs/n.md", snippet: "s", ranking: "9", kind: "memory" } as MergeCandidate;
 		const other = { hash: "o", score: null, path: "docs/o.md", snippet: "s", ranking: 5, kind: "memory" } as MergeCandidate;
 		const { mem } = mergeSelect([other, numeric]);
 		expect(mem.map((hit) => hit.hash)).toEqual(["n", "o"]);

@@ -53,7 +53,7 @@ describe("enrichPrompt", () => {
 		if (out.status !== "enriched") throw new Error("expected enriched");
 		expect(out.pipeline).toBe("ok");
 		expect(out.queries).toEqual(["retry loop attempts", "cloud sync give up"]);
-		expect(p.calls.map((c) => c.args["query"])).toEqual(["retry loop attempts", "cloud sync give up"]);
+		expect(p.calls.map((c) => c.args["query"])).toEqual([LONG, "retry loop attempts", "cloud sync give up"]);
 	});
 
 	test("a plan from the caller replaces the planner call and sets the queries", async () => {
@@ -64,7 +64,7 @@ describe("enrichPrompt", () => {
 		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
 		if (out.status !== "enriched") throw new Error("expected enriched");
 		expect(out.queries).toEqual(["from the mod one", "from the mod two"]);
-		expect(p.calls.map((c) => c.args["query"])).toEqual(["from the mod one", "from the mod two"]);
+		expect(p.calls.map((c) => c.args["query"])).toEqual([LONG, "from the mod one", "from the mod two"]);
 	});
 
 	test("the outcome pairs each injected hash with its path", async () => {
