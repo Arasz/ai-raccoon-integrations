@@ -28,12 +28,19 @@ For each topic write 2 queries:
 1. The user's question restated in one sentence, keeping their concrete nouns.
 2. The title the decision record answering it would have, in the technical terms a maintainer would use.
 
-Never merge two topics into one query. Skip greetings and framing such as "two things before I change this".
+Never merge two topics into one query. Skip greetings and framing that name no topic.
 Output only one JSON object, no prose and no code fences:
 ${SHAPE}`;
+
+/** D: C worded for any bank content; the optimiser's start. */
+const GENERAL = RECORD.replace("The bank holds decision records and docs,", "The bank holds notes, decision records, docs and code,").replace(
+  "The title the decision record answering it would have",
+  "The title the note or decision record answering it would have",
+);
 
 export const VARIANTS: Record<string, Variant> = {
   shipped: { system: `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`, user: buildPlannerUserPrompt },
   lean: { system: LEAN, user: wrap },
   record: { system: RECORD, user: wrap },
+  general: { system: GENERAL, user: wrap },
 };
