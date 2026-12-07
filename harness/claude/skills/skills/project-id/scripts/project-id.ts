@@ -189,7 +189,7 @@ try {
   const [verb, from, to] = positionals;
   if (verb === undefined) process.exit(await find(values, run));
   if (verb !== "alias" || !from || !to || positionals.length !== 3) {
-    throw new Error("usage: project-id.ts [--register] | alias <alias> <winner> [--write] [--apply]");
+    throw new Error("usage: project-id.ts [--register] | alias <alias> <winner> [--write] [--apply]; both take [--data-root <path>] [--port <n>]");
   }
   process.exit(await alias(from, to, values, run));
 } catch (error) {
