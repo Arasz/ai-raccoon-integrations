@@ -7,6 +7,7 @@ let outcome: Record<string, unknown> = { result: {} };
 let statuses: (string | undefined)[] = [];
 let drawn: (string | null)[] = [];
 let ragFiles: Record<string, string> | null = null; // null: raccoon-rag has never run
+let hookWrites: Record<string, string> = {}; // files raccoon-rag's prompt hook writes during the submit
 
 /** Stands for the engine beneath the mod: a versioned store, the status line, the command table. */
 function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) {
@@ -35,7 +36,10 @@ function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) 
   }));
   on("fs.read", (_: unknown, e: { path: string }) => ({ value: ragFiles![e.path] }));
   on("turn.complete", () => ({ text: "" }));
-  on("prompt.submit", (_: unknown, e: { text: string }) => ({ text: e.text }));
+  on("prompt.submit", (_: unknown, e: { text: string }) => {
+    if (ragFiles !== null) Object.assign(ragFiles, hookWrites);
+    return { text: e.text };
+  });
   on("session.start", (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }));
   on("tool.call", () => outcome);
   // Stands for the engine's own drawing of the status line.
@@ -53,6 +57,7 @@ async function start($: any, on: any) {
   statuses = [];
   drawn = [];
   ragFiles = null;
+  hookWrites = {};
   engine(on);
   await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
 }
@@ -126,19 +131,48 @@ test("the line goes under a statusLine command's output, never into a pinned not
 });
 
 const USED = "/data/raccoon-rag-m/used/sess-1.json";
+const INJECTED = "/data/raccoon-rag-m/injected/sess-1.jsonl";
+
+/** One injection record as raccoon-rag logs it. */
+const injection = (...hashes: string[]) => JSON.stringify({ ts: 1, entries: hashes.map((hash) => ({ hash, path: "" })) }) + "\n";
 
 test("the line ends with this session's rag entries and the share used", async ($, on) => {
   await start($, on);
-  ragFiles = { [USED]: JSON.stringify({ injected: 8, used: 2, weak: 1 }) };
+  ragFiles = { [INJECTED]: injection("a", "b", "c", "d", "e", "f", "g", "h"), [USED]: JSON.stringify({ injected: 8, used: 2, weak: 1 }) };
   await $.turn.complete({ answer: "done" });
   expect(await statusLine($, "")).toContain("· rag \x1b[22;97m8 25%\x1b[39;2m");
 });
 
-test("raccoon-rag with nothing injected yet reads rag 0 0%", async ($, on) => {
+test("raccoon-rag with nothing injected yet reads rag 0", async ($, on) => {
   await start($, on);
   ragFiles = {};
   await $.turn.complete({ answer: "done" });
-  expect(await statusLine($, "")).toContain("· rag \x1b[22;97m0 0%\x1b[39;2m");
+  expect(await statusLine($, "")).toContain("· rag \x1b[22;97m0\x1b[39;2m");
+  expect(await statusLine($, "")).not.toContain("%");
+});
+
+test("before the used count exists the line shows the distinct entries injected, with no share", async ($, on) => {
+  await start($, on);
+  // Two records share a hash, and a write cut short sits between them.
+  ragFiles = { [INJECTED]: injection("a", "b") + '{"ts":2,"ent\n' + injection("b", "c") };
+  await $.turn.complete({ answer: "done" });
+  expect(await statusLine($, "")).toContain("· rag \x1b[22;97m3\x1b[39;2m");
+  expect(await statusLine($, "")).not.toContain("%");
+});
+
+test("the entry count follows the injected log when the used count is older", async ($, on) => {
+  await start($, on);
+  ragFiles = { [INJECTED]: injection("a", "b", "c"), [USED]: JSON.stringify({ injected: 2, used: 1, weak: 0 }) };
+  await $.turn.complete({ answer: "done" });
+  expect(await statusLine($, "")).toContain("· rag \x1b[22;97m3 50%\x1b[39;2m");
+});
+
+test("a prompt shows the entries its own hook injected", async ($, on) => {
+  await start($, on);
+  ragFiles = {};
+  hookWrites = { [INJECTED]: injection("a", "b") };
+  await $.prompt.submit({ text: "how does the bank work" });
+  expect(await statusLine($, "")).toContain("· rag \x1b[22;97m2\x1b[39;2m");
 });
 
 test("without raccoon-rag the line has no rag part", async ($, on) => {

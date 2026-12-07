@@ -84,6 +84,6 @@ This does not separate the two. The questions contain the title words, so the ra
 
 ## Amendment 2026-12-07: checklist findings
 
-- **One status line.** raccoon-rag no longer calls `$.ui.status` (drawn as a yellow warning). raccoon-stats appends `· rag <n> <p>%`: entries injected this session and the share the agent used. It reads the `used/` file in raccoon-rag's data folder, beside its own. Without raccoon-stats no count is shown; without raccoon-rag the part is absent.
+- **One status line.** raccoon-rag no longer calls `$.ui.status` (drawn as a yellow warning). raccoon-stats appends `· rag <n> <p>%`: entries injected this session and the share the agent used. It reads raccoon-rag's data folder, beside its own: the entry count from the `injected/` log, and the share from the `used/` file. Until a turn stops there is no `used/` file, and the line shows the count alone (`· rag <n>`). Without raccoon-stats no count is shown; without raccoon-rag the part is absent.
 - **The Claude Code block names the project id** (pi callers pass none) and the entry type on each section line, so `get_entry` works from the block alone.
 - **Skills run the id script** instead of naming a second skill, which Haiku did not follow.
