@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Stands in for the ai-raccoon CLI so that no test reaches a real bank.
+// Stands in for the racmem CLI so that no test reaches a real bank.
 // FAKE_SCENARIO: JSON file of { "<verb words>": [response, ...] }; the last response repeats.
 // FAKE_LOG: every call is appended there as one JSON array.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ appendFileSync(log, `${JSON.stringify(argv)}\n`);
 const scenario = JSON.parse(readFileSync(process.env.FAKE_SCENARIO!, "utf8")) as Record<string, { code?: number; stdout?: string; stderr?: string }[]>;
 const key = Object.keys(scenario).find((candidate) => verbs.join(" ").startsWith(candidate));
 if (!key) {
-  console.error(`fake ai-raccoon: unexpected call: ${verbs.join(" ")}`);
+  console.error(`fake racmem: unexpected call: ${verbs.join(" ")}`);
   process.exit(99);
 }
 const seen = earlier.filter((call) => call.join(" ").includes(key)).length;

@@ -1,8 +1,8 @@
 ---
 name: find
-description: Alias of raccoon:search, typed by the user.
+description: Alias of racmem:search, typed by the user.
 argument-hint: "[topic]"
 disable-model-invocation: true
 ---
 
-Invoke the `raccoon:search` skill and pass it these arguments: $ARGUMENTS
+Invoke the `racmem:search` skill and pass it these arguments: $ARGUMENTS

@@ -7,7 +7,7 @@ const script = join(plugin, "skills", "project-id", "scripts", "project-id.ts");
 const FILE_ID = "11111111-2222-4333-8444-555555555555";
 const notFound: Scenario = {
   "project id check": [{ code: 18, stdout: `unknown ${FILE_ID}\n` }],
-  "project id get": [{ code: 18, stderr: "ai-raccoon: no project is registered under the name 'example-repo'\n" }],
+  "project id get": [{ code: 18, stderr: "racmem: no project is registered under the name 'example-repo'\n" }],
 };
 let box: ReturnType<typeof sandbox>;
 beforeEach(() => (box = sandbox()));
@@ -118,10 +118,10 @@ describe("project-id alias", () => {
   });
 
   test("a failed repair exits 1 even when the alias became active", () => {
-    const result = box.run(script, alias("--apply"), { ...applying, "repair project-ids --apply": [{ code: 44, stderr: "ai-raccoon: stuck\n" }] });
+    const result = box.run(script, alias("--apply"), { ...applying, "repair project-ids --apply": [{ code: 44, stderr: "racmem: stuck\n" }] });
     expect(result.code).toBe(1);
     expect(result.out).toContain("alias active");
-    expect(result.err).toContain("apply exit 44: ai-raccoon: stuck");
+    expect(result.err).toContain("apply exit 44: racmem: stuck");
   });
 
   test("--apply writes, applies and confirms the alias with check", () => {
@@ -138,7 +138,7 @@ describe("project-id alias", () => {
     expect(result.out).toContain("alias NOT active");
   });
 
-  test("--apply refuses a winner that ai-raccoon does not know", () => {
+  test("--apply refuses a winner that racmem does not know", () => {
     const result = box.run(script, alias("--apply"), { ...applying, "project id check example-repo": [{ code: 18, stdout: "unknown example-repo\n" }] });
     expect(result.code).toBe(1);
     expect(verbs().some((call) => call.includes("--apply"))).toBe(false);

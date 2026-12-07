@@ -1,4 +1,4 @@
-/** The `project-id-map.json` that `ai-raccoon repair project-ids` reads. Keys are case-sensitive. */
+/** The `project-id-map.json` that `racmem repair project-ids` reads. Keys are case-sensitive. */
 export type AliasMap = {
   Aliases: { Alias: string; Canonical: string }[];
   Canonicals: string[];

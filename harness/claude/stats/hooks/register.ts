@@ -13,7 +13,7 @@ import {
   type Stats,
 } from "../common/stats.ts";
 
-const KEY = "raccoon-stats:v1";
+const KEY = "racmem-stats:v1";
 
 /** One-line summary per project, busiest first. */
 function projectLines(stats: Stats): string[] {
@@ -24,7 +24,7 @@ function projectLines(stats: Stats): string[] {
     .map(([id, c]) => `  ${id}: ${c.search} search, ${c.save} save, ${c.decision} decision`);
 }
 
-/** Distinct entries in raccoon-rag's injected log; a line cut short by a concurrent write is skipped. */
+/** Distinct entries in racmem-rag's injected log; a line cut short by a concurrent write is skipped. */
 function injectedCount(log: string): number {
   const hashes = new Set<string>();
   for (const line of log.split("\n")) {
@@ -37,12 +37,12 @@ function injectedCount(log: string): number {
   return hashes.size;
 }
 
-/** ` · rag <entries injected> [<share used>%]` for this session; "" when raccoon-rag has never run. */
+/** ` · rag <entries injected> [<share used>%]` for this session; "" when racmem-rag has never run. */
 async function ragPart($: EngineInterface): Promise<string> {
   try {
     const own = (await $.process.hookEnv())["CLAUDE_PLUGIN_DATA"];
-    // raccoon-rag keeps its counts in the data folder beside this plugin's.
-    const dir = own?.replace(/raccoon-stats(?=[^/]*$)/, "raccoon-rag");
+    // racmem-rag keeps its counts in the data folder beside this plugin's.
+    const dir = own?.replace(/racmem-stats(?=[^/]*$)/, "racmem-rag");
     if (!dir || dir === own || !(await $.fs.exists(dir))) return "";
     const name = (await $.session.id()).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
     // The log is written with the prompt; the used count only when a turn stops.
@@ -93,14 +93,14 @@ export const register: Register = (on) => {
     rag = await ragPart($);
     $.ui.invalidate("ui.render");
     try {
-      await $.command.register({ name: "raccoon-stats", description: "ai-raccoon call counts: session, all time, per project" });
+      await $.command.register({ name: "racmem-stats", description: "racmem call counts: session, all time, per project" });
     } catch {
       // The name is taken; the status line still works.
     }
     return next(e);
   }).catch(($, e, next) => next(e));
 
-  // The used share is written by raccoon-rag's Stop hook; the next prompt picks up one written late.
+  // The used share is written by racmem-rag's Stop hook; the next prompt picks up one written late.
   on("turn.complete", async ($, e, next) => {
     rag = await ragPart($);
     $.ui.invalidate("ui.render");
@@ -128,9 +128,9 @@ export const register: Register = (on) => {
     return ran;
   }).catch(($, e, next) => next(e));
 
-  on("command.run", { command: "raccoon-stats" }, async ($) => {
+  on("command.run", { command: "racmem-stats" }, async ($) => {
     const stats = await current($, session);
     const lines = [formatStatus(stats), "? search · ↓ save · ✓ decision", ...projectLines(stats)];
     return { text: lines.join("\n"), isTextDisplayOnly: true };
-  }).catch(() => ({ text: "raccoon-stats: the stored counts could not be read.", isTextDisplayOnly: true }));
+  }).catch(() => ({ text: "racmem-stats: the stored counts could not be read.", isTextDisplayOnly: true }));
 };

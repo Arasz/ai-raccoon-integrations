@@ -1,12 +1,12 @@
 ---
 name: scopes
 description: >-
-  Explains the ai-raccoon memory scopes and workspace sandboxes. Use when asked "which scope",
+  Explains the racmem memory scopes and workspace sandboxes. Use when asked "which scope",
   "scope=shared or project", "start a workspace", "close the workspace", "discard the workspace",
   "promote to shared", or when a search misses notes that a workspace holds.
 ---
 
-# ai-raccoon scopes and workspaces
+# racmem scopes and workspaces
 
 Arguments: $ARGUMENTS
 
@@ -40,7 +40,7 @@ Use `all` for normal work, `project` to ignore shared facts, `shared` to check w
    - `discard_workspace`: removes the workspace and all its entries. Nothing is promoted.
 
 An unknown `workspaceId` is refused with `unknown-workspace`. Close or discard every workspace
-that you start. Use `raccoon:save` for a plain project write.
+that you start. Use `racmem:save` for a plain project write.
 
 ## Promote to shared
 
@@ -48,4 +48,4 @@ that you start. Use `raccoon:save` for a plain project write.
   There is no un-share. `delete_entry` on the shared row removes it.
 - Promote only facts that hold for any project. Keep project facts in `project:<id>`.
 - `trigger_memory_sharing` with `mode=propose` fills a ranked queue. `get_memories_sharing_ranking`
-  reads it. Use `raccoon:share` for the full flow.
+  reads it. Use `racmem:share` for the full flow.

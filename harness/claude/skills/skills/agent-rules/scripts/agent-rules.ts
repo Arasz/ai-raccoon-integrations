@@ -1,4 +1,4 @@
-// Adds, updates or removes the ai-raccoon rules block in an agent instructions file.
+// Adds, updates or removes the racmem rules block in an agent instructions file.
 //   agent-rules.ts [--dir <path>] [--project-id <id>] [--remove] [--write]
 // Prints a diff; writes only with --write.
 import {
@@ -83,7 +83,7 @@ function main(argv: string[]): number {
 
   console.log(`target: ${target}`);
   if (result.kind === "present") {
-    console.log(`ai-raccoon rules are already in this file ('${result.found}'). Nothing added.`);
+    console.log(`racmem rules are already in this file ('${result.found}'). Nothing added.`);
     return 0;
   }
   if (result.kind === "unchanged") {

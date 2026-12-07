@@ -1,13 +1,13 @@
 ---
 name: tuning
 description: >-
-  Tunes ai-raccoon retrieval from evidence. Use when asked to "tune search", "results are
+  Tunes racmem retrieval from evidence. Use when asked to "tune search", "results are
   noisy", "results miss things", "change minRelativeScore", "grade this result", "which
   embedding model", or "why is this ranked low".
 argument-hint: "[problem]"
 ---
 
-# Tune ai-raccoon retrieval
+# Tune racmem retrieval
 
 Problem: $ARGUMENTS
 
@@ -25,7 +25,7 @@ Measure first. Change one setting at a time. Say which claim is measured and whi
 
 ## Options
 
-The table in `docs/reference/search-parameters.md` of the ai-raccoon repository is the source.
+The table in `docs/reference/search-parameters.md` of the racmem repository is the source.
 Per call, `query` takes `rrfK`, `ftsWeight`, `vectorWeight`, `candidateWindow` and
 `minRelativeScore`. Bank-wide values use `racmem settings retrieval <option> set`.
 Precedence: per-call argument, then setting, then default.
@@ -37,15 +37,15 @@ Precedence: per-call argument, then setting, then default.
 
 ## Engine and model
 
-- Keyword-only results mean no engine is set. See `raccoon:diagnostics`.
+- Keyword-only results mean no engine is set. See `racmem:diagnostics`.
 - Model choice: `racmem model embedding set local` selects the bundled model. A different
   model needs a measurement on the user's own bank. Do not claim one model is better without it.
-- A new embedding model invalidates stored vectors. Re-embedding is a `raccoon:maintenance` job.
+- A new embedding model invalidates stored vectors. Re-embedding is a `racmem:maintenance` job.
 
 ## Promotion queue
 
 `get_memories_sharing_ranking` (`projectId`) lists candidates for the shared tier.
-It only reads. Promote or drop them with `raccoon:share`.
+It only reads. Promote or drop them with `racmem:share`.
 
 Do not quote a score threshold or weight as "good" unless a doc or a measurement on the user's
 bank gives it. Otherwise say "guess".

@@ -1,4 +1,4 @@
-/** Counts of ai-raccoon calls by kind. Holds numbers only: never a query, a note or a decision text. */
+/** Counts of racmem calls by kind. Holds numbers only: never a query, a note or a decision text. */
 export type Counts = { search: number; save: number; decision: number };
 
 export type Kind = keyof Counts;
@@ -22,16 +22,16 @@ const DECISION = new Set([
 export const MAX_PROJECTS = 100;
 export const OTHER = "other";
 
-/** Matches the server under every host spelling: ai-raccoon or racmem (ADR-0159), as mcp__ai-raccoon__x, mcp__ai_raccoon__x, mcp__racmem__x, mcp__plugin_p_ai-raccoon__x. */
-const RACCOON_TOOL = /^mcp__(?:plugin_.+_)?(?:ai[-_]raccoon|racmem)__(.+)$/;
+/** Matches the server under every host spelling: racmem or racmem (ADR-0159), as mcp__ai-raccoon__x, mcp__ai_raccoon__x, mcp__racmem__x, mcp__plugin_p_ai-raccoon__x. */
+const RACMEM_TOOL = /^mcp__(?:plugin_.+_)?(?:ai[-_]raccoon|racmem)__(.+)$/;
 
 export const emptyCounts = (): Counts => ({ search: 0, save: 0, decision: 0 });
 
 export const emptyStats = (): Stats => ({ session: emptyCounts(), all: emptyCounts(), projects: {} });
 
-/** Returns which count a tool call raises, or undefined when it is no counted ai-raccoon call. */
+/** Returns which count a tool call raises, or undefined when it is no counted racmem call. */
 export function classify(toolName: string): Kind | undefined {
-  const tool = RACCOON_TOOL.exec(toolName)?.[1];
+  const tool = RACMEM_TOOL.exec(toolName)?.[1];
   if (tool === undefined) return undefined;
   if (SEARCH.has(tool)) return "search";
   if (SAVE.has(tool)) return "save";

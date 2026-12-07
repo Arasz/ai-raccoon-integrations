@@ -1,4 +1,4 @@
-/** Project setup for raccoon-rag: turn off ai-badger's memory-context hook so the context is not injected twice. */
+/** Project setup for racmem-rag: turn off ai-badger's memory-context hook so the context is not injected twice. */
 
 type Json = Record<string, unknown>;
 

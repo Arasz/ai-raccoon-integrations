@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { applySetup } from "../../src/rag/setup.ts";
 
-const BADGER = { type: "command", command: "python3 .ai-badger/skills/ai-raccoon-memory/scripts/memory_context_hook.py", timeout: 100 };
+const BADGER = { type: "command", command: "python3 .ai-badger/skills/racmem-memory/scripts/memory_context_hook.py", timeout: 100 };
 const MARKERS = { type: "command", command: "python3 .ai-badger/skills/prompt-markers/scripts/user_prompt_hook.py" };
 
 describe("applySetup", () => {

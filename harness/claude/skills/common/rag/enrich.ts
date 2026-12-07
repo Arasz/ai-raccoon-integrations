@@ -2,7 +2,7 @@
  * Prompt enrichment for a harness that has no session object: decide, search, build the memory block.
  * Pure: the bank call and the project-id file read are injected ports. Never throws.
  */
-import { withRaccoonEnv, type Env } from "./env.ts";
+import { withRacmemEnv, type Env } from "./env.ts";
 import { createQueryPipeline, toEnvelope } from "./pipeline.ts";
 import type { PipelinePlannerFn } from "./types.ts";
 import { pruneHits, shouldEnrich, toMemoryContext, type MemoryHit } from "./rag-core.ts";
@@ -47,7 +47,7 @@ function numeric(env: Env, name: string, fallback: number, min: number, max: num
 /** Decide, search and format. Any failure is a skip, so the user's turn is never blocked. */
 export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Promise<EnrichOutcome> {
 	try {
-		const env = withRaccoonEnv(ports.env);
+		const env = withRacmemEnv(ports.env);
 		if (env["PI_BADGER_MEM_RAG"] === "0") return skip("disabled");
 		const decision = shouldEnrich(input.prompt, {
 			minWords: numeric(env, "PI_BADGER_MEM_RAG_MIN_WORDS", 6, 1, 100),

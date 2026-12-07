@@ -1,18 +1,18 @@
 ---
 name: projects
 description: >-
-  Looks up and registers ai-raccoon projects with the MCP tools and the `racmem project`
+  Looks up and registers racmem projects with the MCP tools and the `racmem project`
   CLI. Use when asked "which project id", "look up the project by name", "register a project",
   "project-not-registered", "unknown project id", or "which ids exist for this repository".
 argument-hint: "[repository name or id]"
 ---
 
-# ai-raccoon projects
+# racmem projects
 
 Arguments: $ARGUMENTS
 
 A project id scopes every memory call. A call with an id that is not registered is refused with
-`project-not-registered`. For the per-repository id file and its script, use `raccoon:project-id`.
+`project-not-registered`. For the per-repository id file and its script, use `racmem:project-id`.
 
 ## MCP tools
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { removeRules, rulesBlock, upsertRules } from "../src/agent-rules.ts";
 
-const START = "<!-- ai-raccoon:start -->";
-const END = "<!-- ai-raccoon:end -->";
+const START = "<!-- racmem:start -->";
+const END = "<!-- racmem:end -->";
 const KEEP_START = "<!-- ai-badger:keep-start -->";
 const KEEP_END = "<!-- ai-badger:keep-end -->";
 const doc = "# Rules\n\nBe brief.\n";
@@ -16,7 +16,7 @@ describe("rulesBlock", () => {
   test("names the project id only when one is given", () => {
     expect(rulesBlock("example-repo")).toContain("`example-repo`");
     expect(rulesBlock()).not.toContain("example-repo");
-    expect(rulesBlock()).toContain("raccoon:project-id");
+    expect(rulesBlock()).toContain("racmem:project-id");
   });
 
   test("starts and ends with the markers", () => {
@@ -24,7 +24,7 @@ describe("rulesBlock", () => {
     expect(rulesBlock().endsWith(`\n${END}`)).toBe(true);
   });
 
-  test.each(["a b", "`x`", "x\ny", "<!-- ai-raccoon:end -->", ""])("refuses the project id %j", (id) => {
+  test.each(["a b", "`x`", "x\ny", "<!-- racmem:end -->", ""])("refuses the project id %j", (id) => {
     expect(() => rulesBlock(id)).toThrow();
   });
 });
@@ -83,8 +83,8 @@ describe("upsertRules", () => {
   });
 
   test.each([
-    ["the ai-badger marker comment", "<!-- ai-raccoon MCP tools -->\ntext\n"],
-    ["the ai-badger heading", "## MCP Tools: ai-raccoon\ntext\n"],
+    ["the ai-badger marker comment", "<!-- racmem MCP tools -->\ntext\n"],
+    ["the ai-badger heading", "## MCP Tools: racmem\ntext\n"],
   ])("reports rules that are already there by %s and adds nothing", (_, section) => {
     expect(upsertRules(`${doc}${section}`, { keep: true })).toMatchObject({ kind: "present" });
     expect(upsertRules(`${section}\n${START}\nold\n${END}\n`)).toMatchObject({ kind: "present" });

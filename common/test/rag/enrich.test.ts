@@ -48,7 +48,7 @@ describe("enrichPrompt", () => {
 			find: () => ({ id: "m" }),
 			complete: async () => ({ content: [{ type: "text", text: JSON.stringify({ concepts: [{ name: "c", queries: ["retry loop attempts", "cloud sync give up"] }] }) }] }),
 		};
-		const p = ports({ registry, model: { id: "m" }, env: { OPENROUTER_API_KEY: "k", RACCOON_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" } });
+		const p = ports({ registry, model: { id: "m" }, env: { OPENROUTER_API_KEY: "k", RACMEM_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" } });
 		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
 		if (out.status !== "enriched") throw new Error("expected enriched");
 		expect(out.pipeline).toBe("ok");
@@ -59,7 +59,7 @@ describe("enrichPrompt", () => {
 	test("a plan from the caller replaces the planner call and sets the queries", async () => {
 		const p = ports({
 			plan: async () => ({ status: "ok", plan: { concepts: [{ name: "c", queries: ["from the mod one", "from the mod two"] }] } }),
-			env: { OPENROUTER_API_KEY: "k", RACCOON_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" },
+			env: { OPENROUTER_API_KEY: "k", RACMEM_RAG_JEV_ENDPOINT: "http://127.0.0.1:9/none" },
 		});
 		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
 		if (out.status !== "enriched") throw new Error("expected enriched");
@@ -87,7 +87,7 @@ describe("enrichPrompt", () => {
 
 	test("an injected memory block is not enriched again", async () => {
 		const p = ports();
-		const out = await enrichPrompt({ prompt: `Memory context (ai-raccoon query, snippets — query: x):\n${LONG}`, sessionId: "s1", cwd: "/p" }, p);
+		const out = await enrichPrompt({ prompt: `Memory context (racmem query, snippets — query: x):\n${LONG}`, sessionId: "s1", cwd: "/p" }, p);
 		expect(out.status).toBe("skipped");
 		expect(p.calls).toHaveLength(0);
 	});
@@ -100,8 +100,8 @@ describe("enrichPrompt", () => {
 		expect(a.calls.length + b.calls.length).toBe(0);
 	});
 
-	test("RACCOON_RAG=0 and the legacy AI_BADGER-free off switch turn it off", async () => {
-		const p = ports({ env: { RACCOON_RAG: "0" } });
+	test("RACMEM_RAG=0 and the legacy AI_BADGER-free off switch turn it off", async () => {
+		const p = ports({ env: { RACMEM_RAG: "0" } });
 		const out = await enrichPrompt({ prompt: LONG, sessionId: "s1", cwd: "/p" }, p);
 		expect(out).toMatchObject({ status: "skipped", reason: "disabled" });
 		expect(p.calls).toHaveLength(0);

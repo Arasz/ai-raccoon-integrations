@@ -1,5 +1,5 @@
 /**
- * Mem-based RAG extension: prompt-enriching retrieval on the ai-raccoon bank.
+ * Mem-based RAG extension: prompt-enriching retrieval on the racmem bank.
  *
  * Flow (f: 2026-09-06 contract): the `input` handler captures the RAW user
  * prompt (pre skill/template expansion); `before_agent_start` filters it
@@ -8,7 +8,7 @@
  * "Prompt context:" block as a message. The prompt itself is never rewritten.
  *
  * Transport: pi extensions cannot invoke MCP tools, so this extension speaks
- * MCP itself — a persistent bare `ai-raccoon` child (default proxy transport:
+ * MCP itself — a persistent bare `racmem` child (default proxy transport:
  * thin stdio JSON-RPC, line-delimited, forwarded to the single shared `serve`
  * on 7721) spawned lazily on the first enrichable prompt and reaped at session
  * boundaries. No per-session full server: the bank and embedding models live in
@@ -22,7 +22,7 @@
  */
 
 import { liveEnv } from "./env.ts";
-import { RaccoonStdioClient, type SpawnPort } from "../../../common/src/rag/stdio-client.ts";
+import { RacmemStdioClient, type SpawnPort } from "../../../common/src/rag/stdio-client.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -129,7 +129,7 @@ export function readConfig(sessionMode: PromptContextMode | "off" | undefined): 
 		timeoutMs: numEnv(MEM_RAG_TIMEOUT_ENV, 20000, 500, 60000),
 		askChildTimeoutMs: numEnv(MEM_RAG_ASK_CHILD_TIMEOUT_ENV, ASK_CHILD_TIMEOUT_MS, 500, 600000),
 		snippetChars: numEnv(MEM_RAG_SNIPPET_ENV, 300, 50, 2000),
-		bin: liveEnv()[MEM_RAG_BIN_ENV]?.trim() || join(homedir(), ".dotnet", "tools", "ai-raccoon"),
+		bin: liveEnv()[MEM_RAG_BIN_ENV]?.trim() || join(homedir(), ".dotnet", "tools", "racmem"),
 	};
 }
 
@@ -263,7 +263,7 @@ export function capAskAnswer(text: string, limit: number = ASK_ANSWER_CAP_CHARS)
 
 // ---------------------------------------------------------------- MCP client
 
-/** Starts the bare `ai-raccoon` binary: the default proxy transport. Never add `--transport stdio`. */
+/** Starts the bare `racmem` binary: the default proxy transport. Never add `--transport stdio`. */
 const spawnChild: SpawnPort = (bin) => {
 	const proc = spawn(bin, [], { stdio: ["pipe", "pipe", "ignore"] });
 	return {
@@ -281,7 +281,7 @@ const spawnChild: SpawnPort = (bin) => {
 };
 
 /** The shared stdio client with pi's process spawner. */
-export class RaccoonClient extends RaccoonStdioClient {
+export class RacmemClient extends RacmemStdioClient {
 	constructor(bin: string) {
 		super(bin, spawnChild, "pi-mem-based-rag");
 	}
@@ -290,9 +290,9 @@ export class RaccoonClient extends RaccoonStdioClient {
 // ---------------------------------------------------------------- factory
 
 /** Injectable client seam for the wiring-test lane (no stdio in `bun test`). */
-export type RaccoonClientLike = Pick<RaccoonClient, "call" | "stop">;
+export type RacmemClientLike = Pick<RacmemClient, "call" | "stop">;
 export interface MemRagDeps {
-	createClient?: (bin: string) => RaccoonClientLike;
+	createClient?: (bin: string) => RacmemClientLike;
 	spawnAsk?: SpawnAskFn;
 	/** Query-pipeline seam (INT-7): tests inject plan/score/scheduler/now — no network, no real timers. */
 	pipeline?: {
@@ -311,7 +311,7 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 		return;
 	}
 
-	let client: RaccoonClientLike | null = null;
+	let client: RacmemClientLike | null = null;
 	let sessionMode: PromptContextMode | "off" | undefined;
 	/** Session-keyed FIFO of raw pre-expansion prompts ("*" = blank session id). */
 	const promptQueues = new Map<string, string[]>();
@@ -333,7 +333,7 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 	/** In-flight /ask abort — shutdown rejects the pending spawn race. */
 	let askAbort: (() => void) | null = null;
 
-	const createClient = deps?.createClient ?? ((bin: string): RaccoonClientLike => new RaccoonClient(bin));
+	const createClient = deps?.createClient ?? ((bin: string): RacmemClientLike => new RacmemClient(bin));
 
 	const spawnAsk: SpawnAskFn =
 		deps?.spawnAsk ??
@@ -465,11 +465,11 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 		}
 	};
 
-	const getClient = async (bin: string): Promise<RaccoonClientLike> => {
+	const getClient = async (bin: string): Promise<RacmemClientLike> => {
 		if (!client) {
 			const fresh = createClient(bin);
 			// Real clients handshake; injected fakes (Pick<"call" | "stop">) skip it.
-			if (fresh instanceof RaccoonClient) await fresh.initialize();
+			if (fresh instanceof RacmemClient) await fresh.initialize();
 			client = fresh;
 		}
 		return client;
@@ -477,13 +477,13 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 
 	/** Searches stay single-flight so two turns never interleave a query. */
 	const searchCall = (
-		raccoon: RaccoonClientLike,
+		racmem: RacmemClientLike,
 		tool: string,
 		args: Record<string, unknown>,
 		timeoutMs: number,
 	): Promise<string> => {
 		const run = (): Promise<string> =>
-			askSettle(raccoon.call(tool, args, timeoutMs), timeoutMs, `ai-raccoon ${tool} timed out after ${timeoutMs}ms`);
+			askSettle(racmem.call(tool, args, timeoutMs), timeoutMs, `racmem ${tool} timed out after ${timeoutMs}ms`);
 		const next = searchFlight.then(run, run);
 		searchFlight = next.then(
 			() => undefined,
@@ -501,7 +501,7 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 	 */
 	const retrieveViaPipeline = async (
 		ctx: ExtensionContext,
-		raccoon: RaccoonClientLike,
+		racmem: RacmemClientLike,
 		projectId: string,
 		sessionId: string,
 		query: string,
@@ -510,7 +510,7 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 		const token = ++progressToken;
 		const pipeline = createQueryPipeline({
 			search: (q, limit, ms) =>
-				searchCall(raccoon, "query", { projectId, sessionId, query: q, limit }, Math.min(ms, timeoutMs)),
+				searchCall(racmem, "query", { projectId, sessionId, query: q, limit }, Math.min(ms, timeoutMs)),
 			registry: (ctx as { modelRegistry?: unknown }).modelRegistry,
 			model: (ctx as { model?: unknown }).model,
 			env: liveEnv(),
@@ -543,9 +543,9 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 	};
 
 	/** Injected fakes expose only call/stop — probe liveness when available. */
-	const isChildAlive = (candidate: RaccoonClientLike | null): boolean => {
+	const isChildAlive = (candidate: RacmemClientLike | null): boolean => {
 		if (!candidate) return false;
-		const maybe = candidate as Partial<Pick<RaccoonClient, "isAlive">>;
+		const maybe = candidate as Partial<Pick<RacmemClient, "isAlive">>;
 		return typeof maybe.isAlive === "function" ? maybe.isAlive() : true;
 	};
 
@@ -642,17 +642,17 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 				lastReason = "skipped (no session id)";
 				return undefined;
 			}
-			const raccoon = await getClient(config.bin);
+			const racmem = await getClient(config.bin);
 			// Kill switch (INT-4): off = today's single search, pipeline never constructed.
 			const searchText =
 				liveEnv()[QUERY_PIPELINE_ENV] === "0"
 					? await searchCall(
-							raccoon,
+							racmem,
 							"query",
 							{ projectId, sessionId, query: decision.query, limit: 5 },
 							config.timeoutMs,
 						)
-					: await retrieveViaPipeline(ctx, raccoon, projectId, sessionId, decision.query, config.timeoutMs);
+					: await retrieveViaPipeline(ctx, racmem, projectId, sessionId, decision.query, config.timeoutMs);
 			const envelope = JSON.parse(searchText) as {
 				data?: { results?: MemoryHit[]; code?: MemoryHit[] };
 			};
@@ -672,8 +672,8 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 				const deadline = Date.now() + config.timeoutMs;
 				const remaining = (): number => Math.max(1, deadline - Date.now());
 				const items = await Promise.all([
-					...mem.map(async (hit) => ({ hit, kind: "memory" as const, ...(await fetchFull(raccoon, "get_entry", projectId, hit, remaining())) })),
-					...code.map(async (hit) => ({ hit, kind: "code" as const, ...(await fetchFull(raccoon, "get_entry", projectId, hit, remaining())) })),
+					...mem.map(async (hit) => ({ hit, kind: "memory" as const, ...(await fetchFull(racmem, "get_entry", projectId, hit, remaining())) })),
+					...code.map(async (hit) => ({ hit, kind: "code" as const, ...(await fetchFull(racmem, "get_entry", projectId, hit, remaining())) })),
 				]);
 				content = toExpandedMemoryContext(decision.query, items, { snippetChars: config.snippetChars });
 			} else {
@@ -713,7 +713,7 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 	});
 
 	async function fetchFull(
-		raccoon: RaccoonClientLike,
+		racmem: RacmemClientLike,
 		tool: "get_entry",
 		projectId: string,
 		hit: MemoryHit,
@@ -721,9 +721,9 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 	): Promise<{ value?: string; path?: string; chunk?: string }> {
 		try {
 			const text = await askSettle(
-				raccoon.call(tool, { projectId, hash: hit.hash }, Math.min(timeoutMs, 5000)),
+				racmem.call(tool, { projectId, hash: hit.hash }, Math.min(timeoutMs, 5000)),
 				Math.min(timeoutMs, 5000),
-				`ai-raccoon ${tool} timed out after ${Math.min(timeoutMs, 5000)}ms`,
+				`racmem ${tool} timed out after ${Math.min(timeoutMs, 5000)}ms`,
 			);
 			const data = (JSON.parse(text) as { data?: Record<string, unknown> }).data ?? {};
 			const value = typeof data.value === "string" ? data.value : undefined;
@@ -850,15 +850,15 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 				const startedAt = Date.now();
 				let mem: MemoryHit[];
 				let code: MemoryHit[];
-				let raccoon: RaccoonClientLike;
+				let racmem: RacmemClientLike;
 				try {
-					raccoon = await askSettle(
+					racmem = await askSettle(
 						getClient(config.bin),
 						config.timeoutMs,
 						`ask client timed out after ${config.timeoutMs}ms`,
 					);
 					const searchText = await searchCall(
-						raccoon,
+						racmem,
 						"query",
 						{ projectId, sessionId, query: decision.query, limit: 5 },
 						config.timeoutMs,
@@ -894,12 +894,12 @@ export default function (pi: ExtensionAPI, deps?: MemRagDeps) {
 						...mem.map(async (hit) => ({
 							hit,
 							kind: "memory" as const,
-							...(await fetchFull(raccoon, "get_entry", projectId, hit, remaining())),
+							...(await fetchFull(racmem, "get_entry", projectId, hit, remaining())),
 						})),
 						...code.map(async (hit) => ({
 							hit,
 							kind: "code" as const,
-							...(await fetchFull(raccoon, "get_entry", projectId, hit, remaining())),
+							...(await fetchFull(racmem, "get_entry", projectId, hit, remaining())),
 						})),
 					]);
 					block = toExpandedMemoryContext(decision.query, fetched, { snippetChars: config.snippetChars });

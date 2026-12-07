@@ -2,8 +2,8 @@
  "schema": 1,
  "results-dir": "docs/work/checklist",
  "rules": [
-  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
-  "Skill scripts find the binary on PATH, not through RACCOON_RAG_BIN: put the wrapper on PATH as both racmem and ai-raccoon, or the check writes to the live bank.",
+  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: racmem --data-root <scratch>/bank --port <free port> \"$@\". Point RACMEM_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Skill scripts find the binary on PATH, not through RACMEM_RAG_BIN: put the wrapper on PATH as both racmem and racmem, or the check writes to the live bank.",
   "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
   "Test the tree under review with: claude -p --setting-sources '' --plugin-dir <plugin dir> --output-format stream-json --verbose. The init event lists what the agent can see. Read the installed copy under ~/.claude/plugins/cache only for the install item.",
   "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry."
@@ -25,21 +25,21 @@
  "items": [
   {
    "item": "installed-copy-matches-tree",
-   "expected-result": "diff -r of harness/claude/skills against the newest directory under ~/.claude/plugins/cache/ai-raccoon-integrations/raccoon/ shows no difference in shipped files, and its version equals derived.version.",
+   "expected-result": "diff -r of harness/claude/skills against the newest directory under ~/.claude/plugins/cache/racmem-integrations/racmem/ shows no difference in shipped files, and its version equals derived.version.",
    "anchor": "README.md",
    "negative-control": "Compare against the previous version directory: the diff must not be empty."
   },
   {
    "item": "marketplace-installs-every-plugin",
-   "expected-result": "With an empty CLAUDE_CONFIG_DIR, 'claude plugin marketplace add Arasz/racmem-integrations' then 'claude plugin install <name>@ai-raccoon-integrations' succeeds for raccoon, raccoon-stats and raccoon-rag.",
+   "expected-result": "With an empty CLAUDE_CONFIG_DIR, 'claude plugin marketplace add Arasz/racmem-integrations' then 'claude plugin install <name>@racmem-integrations' succeeds for racmem, racmem-stats and racmem-rag.",
    "anchor": "README.md",
    "negative-control": "Install a plugin name that is not in the marketplace: it must fail."
   },
   {
    "item": "skills-visible-to-agent",
-   "expected-result": "The init event lists a raccoon:<name> command for each directory under harness/claude/skills/skills (derived.skill-count of them).",
+   "expected-result": "The init event lists a racmem:<name> command for each directory under harness/claude/skills/skills (derived.skill-count of them).",
    "anchor": "README.md",
-   "negative-control": "Run without --plugin-dir: no raccoon: entry may appear."
+   "negative-control": "Run without --plugin-dir: no racmem: entry may appear."
   },
   {
    "item": "mcp-tools-visible-to-agent",
@@ -49,29 +49,29 @@
   },
   {
    "item": "search-skill-triggers-from-plain-words",
-   "expected-result": "The prompt 'what do we know about <token>?' makes the agent call the raccoon:search skill and then the query tool, with no skill named in the prompt.",
+   "expected-result": "The prompt 'what do we know about <token>?' makes the agent call the racmem:search skill and then the query tool, with no skill named in the prompt.",
    "anchor": "harness/claude/skills/skills/search/SKILL.md",
    "negative-control": "A prompt unrelated to memory (2+2) calls neither."
   },
   {
    "item": "save-then-search-roundtrip",
-   "expected-result": "/raccoon:save writes the token fact; a new session's /raccoon:search returns it with its hash.",
+   "expected-result": "/racmem:save writes the token fact; a new session's /racmem:search returns it with its hash.",
    "anchor": "harness/claude/skills/skills/save/SKILL.md",
    "negative-control": "Search for a token that was never saved: no hit carries it."
   },
   {
    "item": "project-id-skill",
-   "expected-result": "/raccoon:project-id in a scratch git repository reports no id, registers one, and a second run reports the same id.",
+   "expected-result": "/racmem:project-id in a scratch git repository reports no id, registers one, and a second run reports the same id.",
    "anchor": "harness/claude/skills/skills/project-id/SKILL.md"
   },
   {
    "item": "agent-rules-add-and-remove",
-   "expected-result": "/raccoon:agent-rules adds its block to a scratch CLAUDE.md and removing it restores the file byte for byte.",
+   "expected-result": "/racmem:agent-rules adds its block to a scratch CLAUDE.md and removing it restores the file byte for byte.",
    "anchor": "harness/claude/skills/skills/agent-rules/SKILL.md"
   },
   {
    "item": "record-decision-roundtrip",
-   "expected-result": "/raccoon:record-decision records a decision in the scratch bank and query_decisions returns it.",
+   "expected-result": "/racmem:record-decision records a decision in the scratch bank and query_decisions returns it.",
    "anchor": "harness/claude/skills/skills/record-decision/SKILL.md"
   }
  ]

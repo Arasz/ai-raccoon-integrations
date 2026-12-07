@@ -4,7 +4,7 @@ import { addAlias } from "../src/alias-map.ts";
 const empty = { Aliases: [], Canonicals: [], Dropped: [] };
 
 describe("addAlias", () => {
-  test("a new map has the three PascalCase keys ai-raccoon reads", () => {
+  test("a new map has the three PascalCase keys racmem reads", () => {
     expect(JSON.parse(addAlias(undefined, "old-id", "new-id"))).toEqual({
       Aliases: [{ Alias: "old-id", Canonical: "new-id" }],
       Canonicals: ["new-id"],

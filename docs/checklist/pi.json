@@ -2,8 +2,8 @@
  "schema": 1,
  "results-dir": "docs/work/checklist",
  "rules": [
-  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: ai-raccoon --data-root <scratch>/bank --port <free port> \"$@\". Point RACCOON_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
-  "Skill scripts find the binary on PATH, not through RACCOON_RAG_BIN: put the wrapper on PATH as both racmem and ai-raccoon, or the check writes to the live bank.",
+  "Never write to the live bank (~/.ai-raccoon). Make a wrapper script in a scratch directory that runs: racmem --data-root <scratch>/bank --port <free port> \"$@\". Point RACMEM_RAG_BIN and the MCP server entry (--mcp-config with --strict-mcp-config) at the wrapper.",
+  "Skill scripts find the binary on PATH, not through RACMEM_RAG_BIN: put the wrapper on PATH as both racmem and racmem, or the check writes to the live bank.",
   "Never use port 7721. Read the bound port back before you trust a result, and stop the scratch server when the run ends.",
   "Seed every search check with an invented token that exists nowhere else, so a hit can only come from the seeded entry.",
   "Install the package with -l in a scratch project only; never change the user-wide pi packages."
@@ -49,7 +49,7 @@
   },
   {
    "item": "kill-switch",
-   "expected-result": "With RACCOON_RAG=0 a /skill: prompt gets no block.",
+   "expected-result": "With RACMEM_RAG=0 a /skill: prompt gets no block.",
    "anchor": "harness/pi/README.md"
   },
   {

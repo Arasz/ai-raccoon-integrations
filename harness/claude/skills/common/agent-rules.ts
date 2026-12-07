@@ -1,15 +1,18 @@
-const START = "<!-- ai-raccoon:start -->";
-const END = "<!-- ai-raccoon:end -->";
+const START = "<!-- racmem:start -->";
+const END = "<!-- racmem:end -->";
+// Blocks written before the rename; read, then written again under the new markers.
+const OLD_START = "<!-- ai-raccoon:start -->";
+const OLD_END = "<!-- ai-raccoon:end -->";
 // ai-badger keeps only these regions when it writes the file again.
 const KEEP_START = /^<!--\s*ai-badger:keep-start\s*-->$/;
 const KEEP_END = /^<!--\s*ai-badger:keep-end\s*-->$/;
 // Rules that someone else wrote; a second set would tell the agent everything twice.
-const FOREIGN = [/^<!--\s*ai-raccoon MCP tools\s*-->$/i, /^#{1,6}\s+MCP Tools:\s*ai-raccoon\b/i];
+const FOREIGN = [/^<!--\s*(?:ai[-_]raccoon|racmem) MCP tools\s*-->$/i, /^#{1,6}\s+MCP Tools:\s*(?:ai[-_]raccoon|racmem)\b/i];
 const PROJECT_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 
 export type RulesOptions = { projectId?: string; keep?: boolean };
 export type RemoveResult = { kind: "changed"; text: string } | { kind: "unchanged" };
-/** `present`: the file already has ai-raccoon rules from another source; `found` is that line. */
+/** `present`: the file already has racmem rules from another source; `found` is that line. */
 export type UpsertResult = RemoveResult | { kind: "present"; found: string };
 
 export function rulesBlock(projectId?: string): string {
@@ -17,11 +20,11 @@ export function rulesBlock(projectId?: string): string {
     throw new Error(`not a usable project id: ${JSON.stringify(projectId)}`);
   }
   const id = projectId === undefined
-    ? "Pass the project id of the current repository; the `raccoon:project-id` skill finds it."
+    ? "Pass the project id of the current repository; the `racmem:project-id` skill finds it."
     : `Pass \`projectId\` \`${projectId}\` on every call.`;
   return [
     START,
-    "## ai-raccoon memory",
+    "## racmem memory",
     "",
     `Search memory first, before web search, code search or a question to the user. ${id}`,
     "",
@@ -61,10 +64,10 @@ function read(lines: string[]): Layout {
       return;
     }
 
-    if (line === START) {
+    if (line === START || line === OLD_START) {
       if (blockAt !== undefined) throw new Error(`line ${index + 1}: '${START}' opens twice`);
       blockAt = index;
-    } else if (line === END) {
+    } else if (line === END || line === OLD_END) {
       if (blockAt === undefined) throw new Error(`line ${index + 1}: '${END}' has no start marker`);
       blocks.push({ first: blockAt, last: index });
       blockAt = undefined;
@@ -84,14 +87,14 @@ function read(lines: string[]): Layout {
   if (fence) throw new Error(`line ${fence.line}: the code fence is not closed`);
   if (blockAt !== undefined) throw new Error(`line ${blockAt + 1}: '${START}' has no end marker`);
   if (keepAt !== undefined) throw new Error(`line ${keepAt + 1}: keep-start has no keep-end`);
-  if (blocks.length > 1) throw new Error("the file has more than one ai-raccoon block");
+  if (blocks.length > 1) throw new Error("the file has more than one racmem block");
 
   const [block] = blocks;
   const wrap = block && keeps.find((keep) => keep.first < block.first && keep.last > block.last);
   if (block && wrap) {
     const others = lines.slice(wrap.first + 1, block.first).concat(lines.slice(block.last + 1, wrap.last));
     if (others.some((line) => line.trim())) {
-      throw new Error("the ai-raccoon block is inside a keep region that holds other text; move it out first");
+      throw new Error("the racmem block is inside a keep region that holds other text; move it out first");
     }
   }
   return { block, wrap, foreign };

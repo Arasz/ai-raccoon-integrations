@@ -1,8 +1,8 @@
-/** What one `ai-raccoon` run produced. */
+/** What one `racmem` run produced. */
 export type CliResult = { code: number; stdout: string; stderr: string };
 
 /**
- * The three `ai-raccoon project id` verbs; the caller does the process work and passes `--quiet`,
+ * The three `racmem project id` verbs; the caller does the process work and passes `--quiet`,
  * so that stderr holds error lines and no log lines.
  */
 export type ProjectIdCli = {
@@ -52,7 +52,7 @@ function failure(result: CliResult): Resolution {
 }
 
 /**
- * Finds the project id: the file id when ai-raccoon knows it, else the id registered under the
+ * Finds the project id: the file id when racmem knows it, else the id registered under the
  * repository name. Registers only when `register` is set and neither exists.
  */
 export async function resolveProjectId(input: ResolveInput, cli: ProjectIdCli): Promise<Resolution> {

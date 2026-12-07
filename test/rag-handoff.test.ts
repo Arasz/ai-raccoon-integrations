@@ -21,7 +21,7 @@ beforeAll(() => {
 	mkdirSync(join(project, ".ai-badger"), { recursive: true });
 	writeFileSync(join(project, ".ai-badger", "project-id"), "proj-1\n");
 	queryLog = join(dir, "queries.log");
-	fakeBin = join(dir, "fake-raccoon.ts");
+	fakeBin = join(dir, "fake-racmem.ts");
 	writeFileSync(
 		fakeBin,
 		`#!/usr/bin/env bun
@@ -61,7 +61,7 @@ async function runHook(script: string, stdin: object, data: string | null): Prom
 		stdin: new Blob([JSON.stringify(stdin)]),
 		stdout: "pipe",
 		stderr: "pipe",
-		env: { PATH: process.env["PATH"] ?? "", HOME: dir, RACCOON_RAG_BIN: fakeBin, ...(data ? { CLAUDE_PLUGIN_DATA: data } : {}) },
+		env: { PATH: process.env["PATH"] ?? "", HOME: dir, RACMEM_RAG_BIN: fakeBin, ...(data ? { CLAUDE_PLUGIN_DATA: data } : {}) },
 	});
 	const out = await new Response(proc.stdout).text();
 	return { code: await proc.exited, out };

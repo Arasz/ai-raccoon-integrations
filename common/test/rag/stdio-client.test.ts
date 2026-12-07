@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { RaccoonStdioClient, type Child, type SpawnPort } from "../../src/rag/stdio-client.ts";
+import { RacmemStdioClient, type Child, type SpawnPort } from "../../src/rag/stdio-client.ts";
 
 class FakeChild implements Child {
 	written: string[] = [];
@@ -51,15 +51,15 @@ function setup() {
 		children.push(c);
 		return c;
 	};
-	return { children, bins, client: new RaccoonStdioClient("raccoon-bin", spawn) };
+	return { children, bins, client: new RacmemStdioClient("racmem-bin", spawn) };
 }
 
-describe("RaccoonStdioClient", () => {
+describe("RacmemStdioClient", () => {
 	test("spawns the bare binary and handshakes before the first call", async () => {
 		const { children, bins, client } = setup();
 		const init = client.initialize();
 		const c = children[0]!;
-		expect(bins).toEqual(["raccoon-bin"]);
+		expect(bins).toEqual(["racmem-bin"]);
 		expect(c.sent()[0]).toMatchObject({ method: "initialize" });
 		c.reply({ id: c.sent()[0]!.id, result: {} });
 		await init;
@@ -102,7 +102,7 @@ describe("RaccoonStdioClient", () => {
 		const p = client.call("query", {}, 1000);
 		const c = children[0]!;
 		c.reply({ id: c.sent()[0]!.id, error: { message: "nope" } });
-		await expect(p).rejects.toThrow("ai-raccoon: nope");
+		await expect(p).rejects.toThrow("racmem: nope");
 	});
 
 	test("a call times out and rejects", async () => {

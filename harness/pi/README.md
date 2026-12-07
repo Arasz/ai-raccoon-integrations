@@ -4,13 +4,13 @@ The pi extensions `mem-based-rag` and `query-pipeline`, moved from pi-badger-int
 
 | File | What it is |
 |------|------------|
-| `src/mem-based-rag.ts` | `/rag` and `/ask` commands, prompt enrichment, cards. Spawns the `racmem` binary (or the legacy `ai-raccoon`) through the shared stdio client. |
+| `src/mem-based-rag.ts` | `/rag` and `/ask` commands, prompt enrichment, cards. Spawns the `racmem` binary (or the legacy `racmem`) through the shared stdio client. |
 | `src/query-pipeline.ts` | Warms the Jev scorer and shows pipeline progress. |
-| `src/env.ts` | Reads the live env with `RACCOON_RAG_*` names filled into the old `PI_BADGER_*` names. |
+| `src/env.ts` | Reads the live env with `RACMEM_RAG_*` names filled into the old `PI_BADGER_*` names. |
 
 ## Env names
 
-`RACCOON_RAG_*` is the public name. The old `PI_BADGER_MEM_RAG_*`, `PI_BADGER_QUERY_PIPELINE*` and `PI_BADGER_JEV_*` names still work; the new name wins. `RACCOON_RAG=0` turns enrichment off. `RACCOON_RAG_BIN` picks the binary. The mapping table is in `common/src/rag/env.ts`.
+`RACMEM_RAG_*` is the public name. The old `PI_BADGER_MEM_RAG_*`, `PI_BADGER_QUERY_PIPELINE*` and `PI_BADGER_JEV_*` names still work; the new name wins. `RACMEM_RAG=0` turns enrichment off. `RACMEM_RAG_BIN` picks the binary. The mapping table is in `common/src/rag/env.ts`.
 
 ## Install
 
