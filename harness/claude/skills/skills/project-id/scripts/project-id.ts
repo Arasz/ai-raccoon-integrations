@@ -1,7 +1,7 @@
-// Finds, registers or aliases the ai-raccoon project id of a repository.
+// Finds, registers or aliases the racmem project id of a repository.
 //   project-id.ts [--dir <path>] [--name <repository>] [--register]
 //   project-id.ts alias <alias> <winner> [--write] [--apply]
-// Common: [--data-root <path>] [--port <n>] [--bin <ai-raccoon>]
+// Common: [--data-root <path>] [--port <n>] [--bin <racmem>]
 import { constants, copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -32,10 +32,10 @@ function options(argv: string[]) {
 type Values = ReturnType<typeof options>["values"];
 
 function runner(values: Values): Run {
-  // racmem is the public command from 4.0.0; ai-raccoon is the legacy name of the same tool.
+  // racmem is the public command from 4.0.0; racmem is the legacy name of the same tool.
   const tools = join(homedir(), ".dotnet", "tools");
-  const installed = [join(tools, "racmem"), join(tools, "ai-raccoon")].find((path) => existsSync(path)) ?? join(tools, "racmem");
-  const bin = values.bin ?? process.env.AI_RACCOON_BIN ?? Bun.which("racmem") ?? Bun.which("ai-raccoon") ?? installed;
+  const installed = [join(tools, "racmem"), join(tools, "racmem")].find((path) => existsSync(path)) ?? join(tools, "racmem");
+  const bin = values.bin ?? process.env.RACMEM_BIN ?? Bun.which("racmem") ?? Bun.which("racmem") ?? installed;
   // Global options go before the verb. --quiet drops log lines and keeps the result line.
   const globals = ["--quiet"];
   if (values["data-root"]) globals.push("--data-root", resolve(values["data-root"]));
@@ -78,7 +78,7 @@ async function find(values: Values, run: Run): Promise<number> {
 
   console.log(`repository: ${name}`);
   const stale = "fileId" in result ? result.fileId : undefined;
-  if (stale) console.log(`note: .ai-badger/project-id holds '${stale.id}', which is ${stale.status} to ai-raccoon.`);
+  if (stale) console.log(`note: .ai-badger/project-id holds '${stale.id}', which is ${stale.status} to racmem.`);
 
   switch (result.kind) {
     case "resolved":
@@ -137,7 +137,7 @@ async function alias(from: string, to: string, values: Values, run: Run): Promis
 
   console.log(`entry: ${JSON.stringify({ Alias: from, Canonical: to })}`);
   console.log(`map: ${mapPath}`);
-  const scratch = mkdtempSync(join(tmpdir(), "raccoon-map-"));
+  const scratch = mkdtempSync(join(tmpdir(), "racmem-map-"));
   try {
     let planned = mapPath;
     if (write) {
@@ -173,7 +173,7 @@ async function alias(from: string, to: string, values: Values, run: Run): Promis
       return applied.code === 0 ? 0 : 1;
     }
     console.log(
-      `alias NOT active: '${from}' does not resolve to '${to}'. ai-raccoon records the map only when a repair ` +
+      `alias NOT active: '${from}' does not resolve to '${to}'. racmem records the map only when a repair ` +
         "has something to fold, delete or retire, so an id that owns nothing gets no alias. " +
         `For such an id, put '${to}' in .ai-badger/project-id instead.`,
     );

@@ -1,7 +1,7 @@
 // Live check of the RAG pipeline against the real racmem binary and a real chat model.
 // Not part of CI: it needs the binary, a bank, and OPENROUTER_API_KEY.
 //
-//   OPENROUTER_API_KEY=... bun scripts/live-rag.ts --project ai-raccoon --model nvidia/nemotron-3.5-lightning:free "your question ..."
+//   OPENROUTER_API_KEY=... bun scripts/live-rag.ts --project racmem --model nvidia/nemotron-3.5-lightning:free "your question ..."
 //
 // The planner and the Jev scorer both use the one --model, so a free model keeps the run free.
 import { spawn } from "node:child_process";
@@ -10,8 +10,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { enrichPrompt, findProjectId } from "../common/src/rag/enrich.ts";
-import { withRaccoonEnv } from "../common/src/rag/env.ts";
-import { RaccoonStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
+import { withRacmemEnv } from "../common/src/rag/env.ts";
+import { RacmemStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
 
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
@@ -41,13 +41,13 @@ const spawnChild: SpawnPort = (bin) => {
 };
 
 function findBinary(): string {
-  for (const name of ["racmem", "ai-raccoon"]) {
+  for (const name of ["racmem"]) {
     const found = Bun.which(name);
     if (found) return found;
   }
   const tools = join(homedir(), ".dotnet", "tools");
-  for (const name of ["racmem", "ai-raccoon"]) if (existsSync(join(tools, name))) return join(tools, name);
-  throw new Error("no racmem or ai-raccoon binary found");
+  for (const name of ["racmem"]) if (existsSync(join(tools, name))) return join(tools, name);
+  throw new Error("no racmem binary found");
 }
 
 /** A registry shaped like pi's, answering with an OpenRouter chat completion. */
@@ -68,15 +68,15 @@ const registry = {
   },
 };
 
-const env = withRaccoonEnv({
+const env = withRacmemEnv({
   ...process.env,
   OPENROUTER_API_KEY: apiKey,
-  RACCOON_RAG_JEV_MODEL: values.model,
-  RACCOON_RAG_PIPELINE_PLANNER_MODEL: `openrouter/${values.model}`,
+  RACMEM_RAG_JEV_MODEL: values.model,
+  RACMEM_RAG_PIPELINE_PLANNER_MODEL: `openrouter/${values.model}`,
   ...(values.project ? { AI_BADGER_PROJECT_ID: values.project } : {}),
 });
 
-const client = new RaccoonStdioClient(findBinary(), spawnChild, "live-rag");
+const client = new RacmemStdioClient(findBinary(), spawnChild, "live-rag");
 try {
   await client.initialize();
   for (const prompt of prompts) {

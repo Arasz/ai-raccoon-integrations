@@ -49,7 +49,7 @@ describe.each(readdirSync(dir).sort())("skill %s", (name) => {
     const target = aliases[name];
     expect(meta["disable-model-invocation"] === true).toBe(target !== undefined);
     if (target) {
-      expect(body).toContain(`raccoon:${target}`);
+      expect(body).toContain(`racmem:${target}`);
       expect(body).toContain("$ARGUMENTS");
     } else {
       // A model picks the skill from these phrases.
@@ -80,7 +80,7 @@ test("the block printed for use without bun is the block the script writes", () 
   expect(skill("agent-rules").body).toContain(rulesBlock());
 });
 
-const toolSources = join(process.env.AI_RACCOON_REPO ?? join(import.meta.dir, "../../ai-raccoon"), "src/AiRaccoon/Tools");
+const toolSources = join(process.env.RACMEM_REPO ?? join(import.meta.dir, "../../ai-raccoon"), "src/AiRaccoon/Tools");
 
 const edgeKinds = new Set(["depends_on"]);
 
@@ -108,7 +108,7 @@ test("scopes names every scope value and the workspace tools", () => {
 
 test("projects points at project-id and the real CLI verbs", () => {
   const { body } = skill("projects");
-  expect(body).toContain("raccoon:project-id");
+  expect(body).toContain("racmem:project-id");
   for (const verb of ["project id get --name", "project id check", "project id register", "get_project_id", "save_project_id_token"]) {
     expect(body).toContain(verb);
   }
@@ -121,7 +121,7 @@ test("configuration gives the engine commands and the watch tools", () => {
   }
 });
 
-test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in the ai-raccoon sources", () => {
+test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in the racmem sources", () => {
   const known = readdirSync(toolSources)
     .filter((f) => f.endsWith(".cs"))
     .map((f) => readFileSync(join(toolSources, f), "utf8"))

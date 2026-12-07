@@ -1,13 +1,13 @@
 ---
 name: security
 description: >-
-  Keeps ai-raccoon memory safe. Use when asked about "encrypt the bank", "bank key",
+  Keeps racmem memory safe. Use when asked about "encrypt the bank", "bank key",
   "bitwarden", "1password", "mcp token", "access mode", "is it safe to save this", or before
   saving text that may hold a credential.
 argument-hint: "[question]"
 ---
 
-# Secure ai-raccoon memory
+# Secure racmem memory
 
 Question: $ARGUMENTS
 

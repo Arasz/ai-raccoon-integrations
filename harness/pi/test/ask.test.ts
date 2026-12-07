@@ -1,7 +1,7 @@
 /**
  * PKG-2 /ask isolated RAG command tests (RED-first lane).
  *
- * Fake-pi + fake raccoon (wiring harness pattern) + fake spawnAsk (never real
+ * Fake-pi + fake racmem (wiring harness pattern) + fake spawnAsk (never real
  * spawn). Every /ask failure path notifies and returns undefined — never throws.
  */
 import { describe, expect, test, afterEach } from "bun:test";
@@ -86,7 +86,7 @@ interface SpawnResult {
 	exitCode: number | null;
 }
 
-function makeFakeRaccoon(calls: ToolCall[], behavior: FakeBehavior) {
+function makeFakeRacmem(calls: ToolCall[], behavior: FakeBehavior) {
 	return {
 		call: async (tool: string, args: Record<string, unknown>, timeoutMs: number): Promise<string> => {
 			calls.push({ tool, args, timeoutMs });
@@ -95,7 +95,7 @@ function makeFakeRaccoon(calls: ToolCall[], behavior: FakeBehavior) {
 				if (behavior.timeoutReject) {
 					await new Promise((_resolve, reject) =>
 						setTimeout(
-							() => reject(new Error(`ai-raccoon query timed out after ${timeoutMs}ms`)),
+							() => reject(new Error(`racmem query timed out after ${timeoutMs}ms`)),
 							timeoutMs,
 						),
 					);
@@ -139,7 +139,7 @@ function installAsk(
 	const pi = createFakePi();
 	const calls: ToolCall[] = [];
 	const spawnCalls: SpawnCall[] = [];
-	const fake = makeFakeRaccoon(calls, behavior);
+	const fake = makeFakeRacmem(calls, behavior);
 	const spawnAsk =
 		spawnImpl !== undefined
 			? async (cmd: string, argv: string[], opts: { cwd: string; timeoutMs: number }): Promise<SpawnResult> => {
@@ -249,7 +249,7 @@ describe("(1) rich /ask default", () => {
 		]);
 		expect(tail[9]).toBe(ASK_CHILD_EXCLUDED_TOOLS);
 		const prompt = String(tail[11] ?? "");
-		expect(prompt).toContain("Memory context (ai-raccoon query");
+		expect(prompt).toContain("Memory context (racmem query");
 		expect(prompt).toContain(`Question: ${P1}`);
 		expect(spawnCalls[0]!.opts.cwd).toBe("/tmp/ask-1");
 		expect(spawnCalls[0]!.opts.timeoutMs).toBe(ASK_CHILD_TIMEOUT_MS);

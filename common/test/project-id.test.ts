@@ -113,7 +113,7 @@ describe("resolveProjectId", () => {
     expect(await resolveProjectId({ ...input, fileId: FILE_ID, register: true }, cli)).toEqual({
       kind: "error",
       code: 57,
-      message: "ai-raccoon: the server has no /projects endpoint",
+      message: "racmem: the server has no /projects endpoint",
     });
   });
 

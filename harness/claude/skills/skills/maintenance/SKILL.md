@@ -1,17 +1,17 @@
 ---
 name: maintenance
 description: >-
-  Repairs and maintains an ai-raccoon bank with confirmation first. Use when asked to "repair the
+  Repairs and maintains an racmem bank with confirmation first. Use when asked to "repair the
   bank", "reingest", "embed pending entries", "clean up memory", "set a ttl", "prune logs",
-  "sync to cloud", or after `raccoon:diagnostics` found pending embeddings or drifted chunks.
+  "sync to cloud", or after `racmem:diagnostics` found pending embeddings or drifted chunks.
 argument-hint: "[task]"
 ---
 
-# Maintain an ai-raccoon bank
+# Maintain an racmem bank
 
 Task: $ARGUMENTS
 
-Run `raccoon:diagnostics` first. Every step marked WRITE or DESTRUCTIVE changes data.
+Run `racmem:diagnostics` first. Every step marked WRITE or DESTRUCTIVE changes data.
 Confirm with the user before it, and name the project and the bank.
 Never run one on the live bank unless the user asked for it.
 
@@ -31,7 +31,7 @@ Never run one on the live bank unless the user asked for it.
 ## Embeddings
 
 - WRITE: `embed_deferred_entries` (`projectId`, optional `limit`). It embeds entries written
-  while no model was configured. Set the model first (see `raccoon:diagnostics`).
+  while no model was configured. Set the model first (see `racmem:diagnostics`).
 
 ## Cleanup
 

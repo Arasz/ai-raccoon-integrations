@@ -6,8 +6,8 @@ let failSet = false;
 let outcome: Record<string, unknown> = { result: {} };
 let statuses: (string | undefined)[] = [];
 let drawn: (string | null)[] = [];
-let ragFiles: Record<string, string> | null = null; // null: raccoon-rag has never run
-let hookWrites: Record<string, string> = {}; // files raccoon-rag's prompt hook writes during the submit
+let ragFiles: Record<string, string> | null = null; // null: racmem-rag has never run
+let hookWrites: Record<string, string> = {}; // files racmem-rag's prompt hook writes during the submit
 
 /** Stands for the engine beneath the mod: a versioned store, the status line, the command table. */
 function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) {
@@ -24,15 +24,15 @@ function engine(on: (event: string, hook: (...a: any[]) => unknown) => unknown) 
     kv.set(e.key, { value: e.value, version: version + 1 });
     return { value: { isSet: true, version: version + 1 } };
   });
-  on("command.register", () => ({ value: { command: "raccoon-stats" } }));
+  on("command.register", () => ({ value: { command: "racmem-stats" } }));
   on("ui.status", (_: unknown, e: { text?: string }) => {
     statuses.push(e.text);
     return { value: undefined };
   });
-  on("process.hookEnv", () => ({ value: { CLAUDE_PLUGIN_DATA: "/data/raccoon-stats-m" } }));
+  on("process.hookEnv", () => ({ value: { CLAUDE_PLUGIN_DATA: "/data/racmem-stats-m" } }));
   on("session.id", () => ({ value: "sess-1" }));
   on("fs.exists", (_: unknown, e: { path: string }) => ({
-    value: ragFiles !== null && (e.path === "/data/raccoon-rag-m" || e.path in ragFiles),
+    value: ragFiles !== null && (e.path === "/data/racmem-rag-m" || e.path in ragFiles),
   }));
   on("fs.read", (_: unknown, e: { path: string }) => ({ value: ragFiles![e.path] }));
   on("turn.complete", () => ({ text: "" }));
@@ -65,7 +65,7 @@ async function start($: any, on: any) {
 /** What the engine is asked to draw, under a statusLine command that printed `command`. */
 async function statusLine($: any, command: string | null = null): Promise<string | null | undefined> {
   const ui = await $.ui.mount({
-    plugin: "raccoon-stats",
+    plugin: "racmem-stats",
     component: "StatusLine",
     surface: "terminal",
     props: { text: command, isManaged: false, isWorking: false, maxRows: 5, columns: 120 },
@@ -74,9 +74,9 @@ async function statusLine($: any, command: string | null = null): Promise<string
   return drawn.at(-1);
 }
 
-const stored = () => JSON.parse(JSON.stringify(kv.get("raccoon-stats:v1")?.value));
+const stored = () => JSON.parse(JSON.stringify(kv.get("racmem-stats:v1")?.value));
 
-test("counts ai-raccoon calls only, stores numbers and project ids only", async ($, on) => {
+test("counts racmem calls only, stores numbers and project ids only", async ($, on) => {
   await start($, on);
 
   await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "secret words" });
@@ -99,7 +99,7 @@ test("a denied call and a failed call are not counted", async ($, on) => {
   outcome = { result: {}, isError: true };
   await $.tool.call({ tool: "mcp__ai-raccoon__query", projectId: "p1", query: "x" });
 
-  expect(kv.has("raccoon-stats:v1")).toBe(false);
+  expect(kv.has("racmem-stats:v1")).toBe(false);
 });
 
 test("two calls at once both count", async ($, on) => {
@@ -130,10 +130,10 @@ test("the line goes under a statusLine command's output, never into a pinned not
   expect(statuses).toEqual([]);
 });
 
-const USED = "/data/raccoon-rag-m/used/sess-1.json";
-const INJECTED = "/data/raccoon-rag-m/injected/sess-1.jsonl";
+const USED = "/data/racmem-rag-m/used/sess-1.json";
+const INJECTED = "/data/racmem-rag-m/injected/sess-1.jsonl";
 
-/** One injection record as raccoon-rag logs it. */
+/** One injection record as racmem-rag logs it. */
 const injection = (...hashes: string[]) => JSON.stringify({ ts: 1, entries: hashes.map((hash) => ({ hash, path: "" })) }) + "\n";
 
 test("the line ends with this session's rag entries and the share used", async ($, on) => {
@@ -143,7 +143,7 @@ test("the line ends with this session's rag entries and the share used", async (
   expect(await statusLine($, "")).toContain("· rag \x1b[22;97m8 25%\x1b[39;2m");
 });
 
-test("raccoon-rag with nothing injected yet reads rag 0", async ($, on) => {
+test("racmem-rag with nothing injected yet reads rag 0", async ($, on) => {
   await start($, on);
   ragFiles = {};
   await $.turn.complete({ answer: "done" });
@@ -175,7 +175,7 @@ test("a prompt shows the entries its own hook injected", async ($, on) => {
   expect(await statusLine($, "")).toContain("· rag \x1b[22;97m2\x1b[39;2m");
 });
 
-test("without raccoon-rag the line has no rag part", async ($, on) => {
+test("without racmem-rag the line has no rag part", async ($, on) => {
   await start($, on);
   await $.turn.complete({ answer: "done" });
   expect(await statusLine($, "")).not.toContain("rag");

@@ -1,4 +1,4 @@
-// Turns off ai-badger's memory-context hook in one project, so raccoon-rag is the only injector.
+// Turns off ai-badger's memory-context hook in one project, so racmem-rag is the only injector.
 // Usage: bun setup.ts [--project <dir>] [--check]
 // Removes the hook entry from .claude/settings.json and sets AI_BADGER_MEMORY_CONTEXT=0 in .claude/settings.local.json.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

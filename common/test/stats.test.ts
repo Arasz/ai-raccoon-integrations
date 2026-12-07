@@ -5,14 +5,14 @@ describe("classify", () => {
   test.each([
     ["mcp__ai-raccoon__query", "search"],
     ["mcp__ai_raccoon__query_decisions", "search"],
-    ["mcp__plugin_raccoon_ai-raccoon__add_memory", "save"],
+    ["mcp__plugin_racmem_racmem__add_memory", "save"],
     ["mcp__ai-raccoon__share_memory", "save"],
     ["mcp__ai-raccoon__record_decision", "decision"],
     ["mcp__ai-raccoon__transition_decision", "decision"],
-    ["mcp__plugin_my_plugin_ai-raccoon__query", "search"],
+    ["mcp__plugin_my_plugin_racmem__query", "search"],
     ["mcp__ai-raccoon__link_decisions", "decision"],
     ["mcp__racmem__query", "search"],
-    ["mcp__plugin_raccoon_racmem__add_memory", "save"],
+    ["mcp__plugin_racmem_racmem__add_memory", "save"],
     ["mcp__racmem__record_decision", "decision"],
   ] as [string, Kind][])("%s is %s", (name, kind) => expect(classify(name)).toBe(kind));
 
@@ -64,7 +64,7 @@ describe("record", () => {
 
 describe("projectOf", () => {
   test("accepts a short string only", () => {
-    expect(projectOf({ projectId: "ai-raccoon" })).toBe("ai-raccoon");
+    expect(projectOf({ projectId: "racmem" })).toBe("racmem");
     expect(projectOf({ projectId: 5 })).toBeUndefined();
     expect(projectOf({ projectId: "" })).toBeUndefined();
     expect(projectOf({ projectId: "x".repeat(65) })).toBeUndefined();

@@ -16,7 +16,7 @@ describe("agent-rules script", () => {
     box.put(badger, doc);
     const result = box.run(script, ["--project-id", "example-repo"]);
     expect(result.code).toBe(0);
-    expect(result.out).toContain("+<!-- ai-raccoon:start -->");
+    expect(result.out).toContain("+<!-- racmem:start -->");
     expect(result.out).toContain("+<!-- ai-badger:keep-start -->");
     expect(result.out).toContain(".ai-badger/CLAUDE.md");
     expect(box.read(badger)).toBe(doc);
@@ -41,7 +41,7 @@ describe("agent-rules script", () => {
 
   test("without ai-badger it targets the user file, with no keep markers", () => {
     expect(box.run(script, ["--write"]).code).toBe(0);
-    expect(box.read(user)).toStartWith("<!-- ai-raccoon:start -->");
+    expect(box.read(user)).toStartWith("<!-- racmem:start -->");
     expect(box.read(user)).not.toContain("ai-badger");
   });
 
@@ -51,7 +51,7 @@ describe("agent-rules script", () => {
   });
 
   test("existing ai-badger rules are reported and the file is left alone", () => {
-    const section = `${doc}\n<!-- ai-raccoon MCP tools -->\n## MCP Tools: ai-raccoon\n`;
+    const section = `${doc}\n<!-- racmem MCP tools -->\n## MCP Tools: racmem\n`;
     box.put(badger, section);
     const result = box.run(script, ["--project-id", "example-repo", "--write"]);
     expect(result.code).toBe(0);
@@ -86,14 +86,14 @@ describe("agent-rules script", () => {
     symlinkSync("../dotfiles/CLAUDE.md", join(box.root, user));
     expect(box.run(script, ["--write"]).code).toBe(0);
     expect(lstatSync(join(box.root, user)).isSymbolicLink()).toBe(true);
-    expect(box.read("dotfiles/CLAUDE.md")).toContain("<!-- ai-raccoon:start -->");
+    expect(box.read("dotfiles/CLAUDE.md")).toContain("<!-- racmem:start -->");
   });
 
   test("an unpaired marker is refused", () => {
-    box.put(user, "<!-- ai-raccoon:start -->\n");
+    box.put(user, "<!-- racmem:start -->\n");
     const result = box.run(script, ["--write"]);
     expect(result.code).toBe(1);
     expect(result.err).toContain("no end marker");
-    expect(box.read(user)).toBe("<!-- ai-raccoon:start -->\n");
+    expect(box.read(user)).toBe("<!-- racmem:start -->\n");
   });
 });

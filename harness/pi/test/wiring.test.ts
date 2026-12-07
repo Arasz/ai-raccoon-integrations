@@ -106,7 +106,7 @@ interface FakeBehavior {
 	searchDelayMs?: number;
 }
 
-function makeFakeRaccoon(calls: ToolCall[], behavior: FakeBehavior) {
+function makeFakeRacmem(calls: ToolCall[], behavior: FakeBehavior) {
 	return {
 		call: async (tool: string, args: Record<string, unknown>, timeoutMs: number): Promise<string> => {
 			calls.push({ tool, args, timeoutMs });
@@ -115,7 +115,7 @@ function makeFakeRaccoon(calls: ToolCall[], behavior: FakeBehavior) {
 				if (behavior.timeoutReject) {
 					await new Promise((_resolve, reject) =>
 						setTimeout(
-							() => reject(new Error(`ai-raccoon query timed out after ${timeoutMs}ms`)),
+							() => reject(new Error(`racmem query timed out after ${timeoutMs}ms`)),
 							timeoutMs,
 						),
 					);
@@ -144,7 +144,7 @@ function makeFakeRaccoon(calls: ToolCall[], behavior: FakeBehavior) {
 function install(behavior: FakeBehavior = {}): { pi: FakePi; calls: ToolCall[] } {
 	const pi = createFakePi();
 	const calls: ToolCall[] = [];
-	const fake = makeFakeRaccoon(calls, behavior);
+	const fake = makeFakeRacmem(calls, behavior);
 	(factory as (pi: unknown, deps: unknown) => void)(pi as never, {
 		createClient: () => fake,
 		// PKG-5: the pre-existing rows pin today's single-search behaviour; a
@@ -320,7 +320,7 @@ describe("(2) both modes card", () => {
 		const r = await fireBefore(pi, "", ctx as never);
 		expect(r?.message?.display).toBe(false);
 		expect(typeof r?.message?.content).toBe("string");
-		expect(String(r?.message?.content)).toContain("Memory context (ai-raccoon query");
+		expect(String(r?.message?.content)).toContain("Memory context (racmem query");
 		expect(String(r?.message?.content)).toContain("first memory snippet");
 		expect(String(r?.message?.content)).toContain("get_entry");
 
@@ -839,7 +839,7 @@ describe("review gate: session reset, isolation, renderer fallback, shared deadl
 		process.env["AI_BADGER_PROJECT_ID"] = "proj-warm";
 		const pi = createFakePi();
 		const calls: ToolCall[] = [];
-		const fake = makeFakeRaccoon(calls, {});
+		const fake = makeFakeRacmem(calls, {});
 		let created = 0;
 		(factory as (pi: unknown, deps: unknown) => void)(pi as never, {
 			createClient: () => {
@@ -859,7 +859,7 @@ describe("review gate: session reset, isolation, renderer fallback, shared deadl
 		process.env["AI_BADGER_PROJECT_ID"] = "proj-warmoff";
 		process.env["PI_BADGER_MEM_RAG"] = "0";
 		const pi = createFakePi();
-		const fake = makeFakeRaccoon([], {});
+		const fake = makeFakeRacmem([], {});
 		let created = 0;
 		(factory as (pi: unknown, deps: unknown) => void)(pi as never, {
 			createClient: () => {
@@ -1008,7 +1008,7 @@ describe("card UI: bullets, no prefixes, relative paths (display-only)", () => {
 describe("PKG-1 skill-precondition gate (skill-only auto-enrich)", () => {
 	const SKILL_LONG = `/skill:task ${P1}`;
 	const IDEA =
-		"IDEA: using ai-raccoon as a RAG we want prompt augmentation with filtering implemented as extension";
+		"IDEA: using racmem as a RAG we want prompt augmentation with filtering implemented as extension";
 
 	test("(1) skill call with long body enriches once with prefix-stripped query", async () => {
 		clearRagEnv();

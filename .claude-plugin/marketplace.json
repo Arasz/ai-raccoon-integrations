@@ -1,27 +1,27 @@
 {
-  "name": "ai-raccoon-integrations",
+  "name": "racmem-integrations",
   "owner": {
     "name": "Arasz",
     "url": "https://github.com/Arasz"
   },
   "metadata": {
-    "description": "Skills and harness integrations for ai-raccoon."
+    "description": "Skills and harness integrations for racmem."
   },
   "plugins": [
     {
-      "name": "raccoon",
+      "name": "racmem",
       "source": "./harness/claude/skills",
-      "description": "Skills for ai-raccoon memory: search, save, share, project ids and agent rules. No hooks."
+      "description": "Skills for racmem memory: search, save, share, project ids and agent rules. No hooks."
     },
     {
-      "name": "raccoon-stats",
+      "name": "racmem-stats",
       "source": "./harness/claude/stats",
-      "description": "Status line and /raccoon-stats: counts of ai-raccoon search, save and decision calls. Numbers only. Needs mods enabled."
+      "description": "Status line and /racmem-stats: counts of racmem search, save and decision calls. Numbers only. Needs mods enabled."
     },
     {
-      "name": "raccoon-rag",
+      "name": "racmem-rag",
       "source": "./harness/claude/rag",
-      "description": "Adds ai-raccoon memory context to each substantial prompt (command hook, works when mods are blocked)."
+      "description": "Adds racmem memory context to each substantial prompt (command hook, works when mods are blocked)."
     }
   ]
 }

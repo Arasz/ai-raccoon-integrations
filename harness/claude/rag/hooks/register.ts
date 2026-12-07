@@ -1,5 +1,5 @@
-// Mod half of raccoon-rag. It plans the memory queries with Haiku before the command hook runs them,
-// raccoon-stats shows how many injected entries the agent used. If mods are blocked, the command hook still works alone.
+// Mod half of racmem-rag. It plans the memory queries with Haiku before the command hook runs them,
+// racmem-stats shows how many injected entries the agent used. If mods are blocked, the command hook still works alone.
 import type { EngineInterface, Register } from "claude-code";
 import { encodePlan, planKey } from "../common/rag/plan-file.ts";
 import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "../common/rag/planner.ts";

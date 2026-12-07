@@ -3,7 +3,7 @@
  * through the query-pipeline.
  *
  * Self-contained fakes (the 1,100-line wiring file is not disturbed): a fake
- * raccoon client over `createClient`, injected `plan`/`score` through the new
+ * racmem client over `createClient`, injected `plan`/`score` through the new
  * `MemRagDeps.pipeline` seam, and a ctx that records `ui.setStatus`/`setWidget`.
  * No stdio, no network, no real timers.
  */

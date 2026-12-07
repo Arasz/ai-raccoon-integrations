@@ -1,7 +1,7 @@
 ---
 name: record-decision
 description: >-
-  Records and manages project decisions in the ai-raccoon decision graph. Use when asked to
+  Records and manages project decisions in the racmem decision graph. Use when asked to
   "record a decision", "write an ADR", "log why we chose this", "supersede that decision",
   "find a precedent", "export the decisions", or before an implementation that changes how
   something works.
@@ -20,8 +20,8 @@ bun "${CLAUDE_SKILL_DIR}/../project-id/scripts/project-id.ts"
 ```
 
 Exit 19: several projects have this name, so ask the user which one. Exit 18: not registered, so tell
-the user and follow the `raccoon:project-id` skill; register or alias only when they ask. Exit 1:
-report the message. Without `bun`, the `raccoon:project-id` skill lists the `racmem` commands.
+the user and follow the `racmem:project-id` skill; register or alias only when they ask. Exit 1:
+report the message. Without `bun`, the `racmem:project-id` skill lists the `racmem` commands.
 
 ## Record
 

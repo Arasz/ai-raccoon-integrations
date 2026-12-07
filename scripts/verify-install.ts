@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { cleanEnv, sandbox } from "../test/helpers.ts";
 
-const config = mkdtempSync(join(tmpdir(), "raccoon-config-"));
+const config = mkdtempSync(join(tmpdir(), "racmem-config-"));
 const box = sandbox();
 const env = cleanEnv({ CLAUDE_CONFIG_DIR: config });
 
@@ -24,7 +24,7 @@ function expect(name: string, result: { code: number; out: string; err: string }
 
 try {
   claude("plugin", "marketplace", "add", join(import.meta.dir, ".."));
-  claude("plugin", "install", "raccoon@ai-raccoon-integrations");
+  claude("plugin", "install", "racmem@racmem-integrations");
 
   const cache = join(config, "plugins", "cache");
   const installed = (name: string) => {

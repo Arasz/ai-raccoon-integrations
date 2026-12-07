@@ -1,20 +1,19 @@
-# ai-raccoon-integrations
+# racmem-integrations
 
-Skills and harness integrations for [ai-raccoon](https://github.com/Arasz/ai-raccoon), a memory server for AI agents.
-ai-raccoon works without this repository. This repository makes it easier to use.
+Skills and harness integrations for [racmem](https://github.com/Arasz/racmem), a memory server for AI agents.
+racmem works without this repository. This repository makes it easier to use.
 
 ## Before you install
 
-- Install [ai-raccoon](https://github.com/Arasz/ai-raccoon) and register its MCP server in your agent. The plugin does not ship the server.
+- Install [racmem](https://github.com/Arasz/racmem) and register its MCP server in your agent. The plugin does not ship the server.
 - Optional: [bun](https://bun.sh), for the two helper scripts.
-- Command name: from ai-raccoon 4.0.0 the command is `racmem` (ADR-0159). The skills use `racmem`. The old `ai-raccoon` command keeps working in the final 4.0.0 legacy package, and the hooks and scripts find either. The MCP server name and tool names do not change.
-- Command name: from ai-raccoon 4.0.0 the command is `racmem` (ADR-0159). The skills use `racmem`. The old `ai-raccoon` command keeps working in the final 4.0.0 legacy package, and the hooks and scripts find either. The MCP server name and tool names do not change.
+- Command name: `racmem` (racmem 4.0.0 or later). In your agent's config the MCP server key `ai-raccoon` stays, so tool names are `mcp__ai-raccoon__*`.
 
 ## Install in Claude Code
 
 ```
 /plugin marketplace add Arasz/racmem-integrations
-/plugin install raccoon@ai-raccoon-integrations
+/plugin install racmem@racmem-integrations
 ```
 
 Restart Claude Code, or run `/reload-plugins`.
@@ -23,32 +22,32 @@ Restart Claude Code, or run `/reload-plugins`.
 
 | Skill | What it does |
 |---|---|
-| `/raccoon:search` | Search memory before you search anywhere else. |
-| `/raccoon:find`, `/raccoon:retrieve` | Aliases of `search`. Typed only. |
-| `/raccoon:save` | Write a fact to project memory. |
-| `/raccoon:remember` | Alias of `save`. Typed only. |
-| `/raccoon:share` | Promote a project entry to the shared tier. |
-| `/raccoon:project-id` | Find, check, register or alias the project id of a repository. |
-| `/raccoon:agent-rules` | Add or remove the ai-raccoon rules in your agent instructions file. |
-| `/raccoon:record-decision` | Record a decision before you implement it; find precedents; amend, supersede, export. |
-| `/raccoon:scopes` | Which scope to use: project, shared, all, workspaces. |
-| `/raccoon:projects` | Look up, register and repair project ids at the CLI. |
-| `/raccoon:configuration` | Engines, data root, watches, settings. |
-| `/raccoon:diagnostics` | Read-only checks when memory looks wrong or a tool is missing. |
-| `/raccoon:maintenance` | Repair, re-embed, clean up. Every write asks first. |
-| `/raccoon:tuning` | Grade results and tune retrieval. Measured claims apart from guesses. |
-| `/raccoon:security` | Encryption sources, the loopback token, access tiers, secrets. |
+| `/racmem:search` | Search memory before you search anywhere else. |
+| `/racmem:find`, `/racmem:retrieve` | Aliases of `search`. Typed only. |
+| `/racmem:save` | Write a fact to project memory. |
+| `/racmem:remember` | Alias of `save`. Typed only. |
+| `/racmem:share` | Promote a project entry to the shared tier. |
+| `/racmem:project-id` | Find, check, register or alias the project id of a repository. |
+| `/racmem:agent-rules` | Add or remove the racmem rules in your agent instructions file. |
+| `/racmem:record-decision` | Record a decision before you implement it; find precedents; amend, supersede, export. |
+| `/racmem:scopes` | Which scope to use: project, shared, all, workspaces. |
+| `/racmem:projects` | Look up, register and repair project ids at the CLI. |
+| `/racmem:configuration` | Engines, data root, watches, settings. |
+| `/racmem:diagnostics` | Read-only checks when memory looks wrong or a tool is missing. |
+| `/racmem:maintenance` | Repair, re-embed, clean up. Every write asks first. |
+| `/racmem:tuning` | Grade results and tune retrieval. Measured claims apart from guesses. |
+| `/racmem:security` | Encryption sources, the loopback token, access tiers, secrets. |
 
 ## Optional plugins
 
 | Plugin | What it adds | Needs |
 |---|---|---|
-| `raccoon-stats` | Status line and `/raccoon-stats`: counts of search, save and decision calls. | Mods enabled. |
-| `raccoon-rag` | Memory context added to each substantial prompt (command hook). Setup script turns off ai-badger's memory hook. | bun, the `ai-raccoon` binary. |
+| `racmem-stats` | Status line and `/racmem-stats`: counts of search, save and decision calls. | Mods enabled. |
+| `racmem-rag` | Memory context added to each substantial prompt (command hook). Setup script turns off ai-badger's memory hook. | bun, the `racmem` binary. |
 
 ```
-/plugin install raccoon-stats@ai-raccoon-integrations
-/plugin install raccoon-rag@ai-raccoon-integrations
+/plugin install racmem-stats@racmem-integrations
+/plugin install racmem-rag@racmem-integrations
 ```
 
 Hooks and mods only add to what the skills do. If they are blocked, the skills still work.

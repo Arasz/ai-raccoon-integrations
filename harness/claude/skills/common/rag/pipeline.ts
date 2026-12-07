@@ -28,7 +28,7 @@ import {
 	type QueryPipelineDeps,
 	type PlannerResult,
 } from "./types.ts";
-import { withRaccoonEnv } from "./env.ts";
+import { withRacmemEnv } from "./env.ts";
 import { MERGE_SLOTS, dedupePool, mergeSelect } from "./merge.ts";
 import { createRegistryPlanner } from "./planner-call.ts";
 import {
@@ -180,7 +180,7 @@ interface RaceOutcome<T> {
 }
 
 export async function runPipeline(deps: QueryPipelineDeps, input: { query: string }): Promise<PipelineResult> {
-	const env = withRaccoonEnv(deps.env ?? process.env);
+	const env = withRacmemEnv(deps.env ?? process.env);
 	const now = deps.now ?? Date.now;
 	const scheduler = deps.scheduler ?? REAL_SCHEDULER;
 	const budget = resolvePipelineBudget(env);

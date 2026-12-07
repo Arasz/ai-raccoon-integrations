@@ -11,10 +11,10 @@
  * ask.test.ts (5); bound ≤1s vs 5s budget):
  *   pre-search  getClient      index.ts:521 (await fresh.initialize) — SYNC
  *               createClient cannot hang (M1, see below); bound = config.timeoutMs
- *   search      searchCall     index.ts:833 (await searchCall) → 534 (raccoon.call)
+ *   search      searchCall     index.ts:833 (await searchCall) → 534 (racmem.call)
  *               bound = config.timeoutMs (500ms in REDs)
  *   expanded    fan-out        index.ts:866 (Promise.all) → 870/875 (fetchFull)
- *               → 722 (raccoon.call); bound = min(remaining,5000) (500ms in REDs)
+ *               → 722 (racmem.call); bound = min(remaining,5000) (500ms in REDs)
  *   child-await spawn race     index.ts:907 (Promise.race spawn/abort)
  *               bound = config.timeoutMs (500ms in REDs; prod default 90s
  *               ASK_CHILD_TIMEOUT_MS cannot settle ≤5s)
@@ -24,10 +24,10 @@
  *               bound = search bound (flight advances on timeout, never poisons)
  *
  * M1 FOLD: MemRagDeps.createClient (index.ts:458,427-429) is SYNCHRONOUS
- * `(bin) => RaccoonClientLike` — an injected fake returns immediately, so it
+ * `(bin) => RacmemClientLike` — an injected fake returns immediately, so it
  * can never hang getClient (index.ts:517-524, await only when
- * `fresh instanceof RaccoonClient` at 521). The only hanging pre-search leg
- * would be a RaccoonClient subclass overriding initialize() (342-347) to
+ * `fresh instanceof RacmemClient` at 521). The only hanging pre-search leg
+ * would be a RacmemClient subclass overriding initialize() (342-347) to
  * never settle, bypassing the prod 15s init timer (354-357). Dropped per the
  * allowed escape hatch: initPromise catch (343-346) already clears the memo
  * on rejection, prod init is bounded (15s), and search-call + poisoning legs

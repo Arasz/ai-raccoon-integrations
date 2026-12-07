@@ -1,7 +1,7 @@
 {
-  "name": "raccoon-rag",
-  "version": "0.2.3",
-  "description": "Adds ai-raccoon memory context to each substantial prompt. A command hook, so it works when mods are blocked.",
+  "name": "racmem-rag",
+  "version": "0.3.0",
+  "description": "Adds racmem memory context to each substantial prompt. A command hook, so it works when mods are blocked.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/racmem-integrations",
   "repository": "https://github.com/Arasz/racmem-integrations",

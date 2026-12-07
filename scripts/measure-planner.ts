@@ -2,15 +2,15 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { RaccoonStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
+import { RacmemStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
 import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "../common/src/rag/planner.ts";
 
 const spawnChild: SpawnPort = (bin) => {
   const p = spawn(bin, [], { stdio: ["pipe", "pipe", "ignore"] });
   return { write: (l) => void p.stdin?.write(l), onStdout: (cb) => void p.stdout?.on("data", (c: Buffer) => cb(c.toString())), onExit: (cb) => void p.on("exit", cb), onError: (cb) => void p.on("error", cb), terminate: () => void p.kill(), isAlive: () => p.exitCode === null };
 };
-const bin = ["ai-raccoon", "racmem"].map((n) => Bun.which(n) ?? (existsSync(join(homedir(), ".dotnet/tools", n)) ? join(homedir(), ".dotnet/tools", n) : "")).find(Boolean)!;
-const client = new RaccoonStdioClient(bin, spawnChild, "measure");
+const bin = ["racmem"].map((n) => Bun.which(n) ?? (existsSync(join(homedir(), ".dotnet/tools", n)) ? join(homedir(), ".dotnet/tools", n) : "")).find(Boolean)!;
+const client = new RacmemStdioClient(bin, spawnChild, "measure");
 await client.initialize();
 const ADR = "/Users/arasz/RiderProjects/ai-raccoon/docs/adr";
 const files = readdirSync(ADR).filter((f) => /^\d{4}-.*\.md$/.test(f)).sort();

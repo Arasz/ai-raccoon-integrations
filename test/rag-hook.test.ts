@@ -17,7 +17,7 @@ beforeAll(() => {
 	project = join(dir, "proj");
 	mkdirSync(join(project, ".ai-badger"), { recursive: true });
 	writeFileSync(join(project, ".ai-badger", "project-id"), "proj-1\n");
-	fakeBin = join(dir, "fake-raccoon.ts");
+	fakeBin = join(dir, "fake-racmem.ts");
 	writeFileSync(
 		fakeBin,
 		`#!/usr/bin/env bun
@@ -45,7 +45,7 @@ async function run(stdin: object | string, env: Record<string, string> = {}): Pr
 		stdin: new Blob([typeof stdin === "string" ? stdin : JSON.stringify(stdin)]),
 		stdout: "pipe",
 		stderr: "pipe",
-		env: { PATH: process.env["PATH"] ?? "", HOME: dir, RACCOON_RAG_BIN: fakeBin, ...env },
+		env: { PATH: process.env["PATH"] ?? "", HOME: dir, RACMEM_RAG_BIN: fakeBin, ...env },
 	});
 	const out = await new Response(proc.stdout).text();
 	return { code: await proc.exited, out };
@@ -68,14 +68,14 @@ describe("prompt-context hook", () => {
 		expect(out).toBe("");
 	});
 
-	test("RACCOON_RAG=0 turns it off", async () => {
-		const { out } = await run({ prompt: PROMPT, session_id: "s1", cwd: project }, { RACCOON_RAG: "0" });
+	test("RACMEM_RAG=0 turns it off", async () => {
+		const { out } = await run({ prompt: PROMPT, session_id: "s1", cwd: project }, { RACMEM_RAG: "0" });
 		expect(out).toBe("");
 	});
 
 	test("garbage on stdin and a missing binary both exit 0 silently", async () => {
 		expect(await run("not json")).toEqual({ code: 0, out: "" });
-		const missing = await run({ prompt: PROMPT, session_id: "s1", cwd: project }, { RACCOON_RAG_BIN: join(dir, "nope") });
+		const missing = await run({ prompt: PROMPT, session_id: "s1", cwd: project }, { RACMEM_RAG_BIN: join(dir, "nope") });
 		expect(missing).toEqual({ code: 0, out: "" });
 	});
 });

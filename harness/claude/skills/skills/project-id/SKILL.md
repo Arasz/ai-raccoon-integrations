@@ -1,17 +1,17 @@
 ---
 name: project-id
 description: >-
-  Finds, checks, registers and aliases the ai-raccoon project id of a repository. Use when asked
+  Finds, checks, registers and aliases the racmem project id of a repository. Use when asked
   "what is the project id", "register this project", "project-not-registered", "create an alias",
   "memory is split across two ids", or when a memory call needs a project id and none is known.
 ---
 
-# ai-raccoon project id
+# racmem project id
 
 Arguments: $ARGUMENTS
 
 Every memory call is scoped to a project id. `.ai-badger/project-id` can hold a uuid that
-ai-raccoon resolves through an alias to another name. Use the id that ai-raccoon prints back.
+racmem resolves through an alias to another name. Use the id that racmem prints back.
 
 ## Find
 
@@ -55,7 +55,7 @@ every entry of the map across the whole bank, and is not undone by editing the m
 that still write under the old id first. The script refuses a map with `Dropped` ids, because
 applying deletes their entries.
 
-ai-raccoon records an alias only when a repair has something to fold, delete or retire. For an id
+racmem records an alias only when a repair has something to fold, delete or retire. For an id
 that owns nothing, the script reports `alias NOT active`. Then write the winner into
 `.ai-badger/project-id`.
 

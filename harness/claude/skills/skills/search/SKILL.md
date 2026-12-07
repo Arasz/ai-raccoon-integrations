@@ -1,13 +1,13 @@
 ---
 name: search
 description: >-
-  Searches ai-raccoon memory before any other source. Use when asked "what do we know about X",
+  Searches racmem memory before any other source. Use when asked "what do we know about X",
   "have we seen this before", "search memory", "check memory", "recall", or before a web search,
   a code search or a question to the user about a past decision.
 argument-hint: "[topic]"
 ---
 
-# Search ai-raccoon memory
+# Search racmem memory
 
 Topic: $ARGUMENTS
 
@@ -33,7 +33,7 @@ the project was not searched.
 
 ## Query
 
-Call the ai-raccoon `query` tool:
+Call the racmem `query` tool:
 
 - `query`: the topic in plain words. For a long error or log, use only the identifying line.
 - `projectId`: from above.
@@ -57,4 +57,4 @@ Pass `minRelativeScore` `0` only when every hit is needed.
 
 - Decisive hit: answer and cite the source path of the entry.
 - Partial hit: do one targeted external search for the missing part.
-- No hit: say so, then search elsewhere. Offer to keep a durable finding with `raccoon:save`.
+- No hit: say so, then search elsewhere. Offer to keep a durable finding with `racmem:save`.

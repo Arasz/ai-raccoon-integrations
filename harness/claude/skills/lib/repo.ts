@@ -1,4 +1,4 @@
-// Where the current repository is and what ai-raccoon knows it by.
+// Where the current repository is and what racmem knows it by.
 import { basename, dirname, resolve } from "node:path";
 
 export type Repo = {

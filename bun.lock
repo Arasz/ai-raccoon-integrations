@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ai-raccoon-integrations",
+      "name": "racmem-integrations",
       "devDependencies": {
         "@earendil-works/pi-coding-agent": "1.8.0",
         "@types/bun": "1.4.5",

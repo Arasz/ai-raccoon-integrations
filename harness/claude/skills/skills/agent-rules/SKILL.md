@@ -1,12 +1,12 @@
 ---
 name: agent-rules
 description: >-
-  Adds, updates or removes the ai-raccoon rules block in agent instruction files. Use when asked to
-  "add ai-raccoon rules", "make Claude search memory first", "set up memory instructions",
-  "update the memory rules" or "remove the ai-raccoon block".
+  Adds, updates or removes the racmem rules block in agent instruction files. Use when asked to
+  "add racmem rules", "make Claude search memory first", "set up memory instructions",
+  "update the memory rules" or "remove the racmem block".
 ---
 
-# ai-raccoon agent rules
+# racmem agent rules
 
 Arguments: $ARGUMENTS
 
@@ -22,7 +22,7 @@ The root `CLAUDE.md` of an ai-badger project is a generated copy. Do not edit it
 
 ## Run
 
-For an ai-badger project, first get the id with `raccoon:project-id`.
+For an ai-badger project, first get the id with `racmem:project-id`.
 
 ```
 bun "${CLAUDE_SKILL_DIR}/scripts/agent-rules.ts" --project-id <id>
@@ -37,21 +37,21 @@ agrees.
 Two replies need no write:
 
 - "already in this file": rules from another source are there, such as the `## MCP Tools:
-  ai-raccoon` section that ai-badger writes. Report it. Do not add a second set.
+  racmem` section that ai-badger writes. Report it. Do not add a second set.
 - A refusal about markers: report the line. The user repairs the file.
 
 ## Without bun
 
-Check that the file has no `ai-raccoon` section already. Then add this block at the end, and show
+Check that the file has no `racmem` section already. Then add this block at the end, and show
 the change first. In `.ai-badger/CLAUDE.md`, put `<!-- ai-badger:keep-start -->` on the line before
 it and `<!-- ai-badger:keep-end -->` on the line after it, and replace the sentence that begins with
 "Pass the project id" with "Pass `projectId` `<id>` on every call."
 
 ```markdown
-<!-- ai-raccoon:start -->
-## ai-raccoon memory
+<!-- racmem:start -->
+## racmem memory
 
-Search memory first, before web search, code search or a question to the user. Pass the project id of the current repository; the `raccoon:project-id` skill finds it.
+Search memory first, before web search, code search or a question to the user. Pass the project id of the current repository; the `racmem:project-id` skill finds it.
 
 - Search: `query` with `scope` `all` and your session id as `sessionId`, in 2 or 3 phrasings.
 - A hit that decides the question is evidence: cite its source path.
@@ -59,5 +59,5 @@ Search memory first, before web search, code search or a question to the user. P
 - Save durable facts with `add_memory`, and set `sourceFile` to where the fact came from.
 - Promote a fact that other projects need with `share_memory`.
 - Keep the documentation searchable: check `get_watch_status`, then `add_watch` if no watch exists.
-<!-- ai-raccoon:end -->
+<!-- racmem:end -->
 ```

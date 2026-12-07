@@ -1,13 +1,13 @@
-// UserPromptSubmit command hook: adds ai-raccoon memory context to a substantial prompt.
-// Fail-open: any problem prints nothing and exits 0. Off with RACCOON_RAG=0 (or the legacy PI_BADGER_MEM_RAG=0).
+// UserPromptSubmit command hook: adds racmem memory context to a substantial prompt.
+// Fail-open: any problem prints nothing and exits 0. Off with RACMEM_RAG=0 (or the legacy PI_BADGER_MEM_RAG=0).
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { enrichPrompt, findProjectId } from "../common/rag/enrich.ts";
-import { withRaccoonEnv } from "../common/rag/env.ts";
+import { withRacmemEnv } from "../common/rag/env.ts";
 import { planKey } from "../common/rag/plan-file.ts";
-import { RaccoonStdioClient, type SpawnPort } from "../common/rag/stdio-client.ts";
+import { RacmemStdioClient, type SpawnPort } from "../common/rag/stdio-client.ts";
 import { logInjected, takePlan } from "./store.ts";
 
 const spawnChild: SpawnPort = (bin) => {
@@ -22,16 +22,16 @@ const spawnChild: SpawnPort = (bin) => {
 	};
 };
 
-/** `RACCOON_RAG_BIN`, else `racmem` or `ai-raccoon` on PATH, else the dotnet tools directory. */
+/** `RACMEM_RAG_BIN`, else `racmem` on PATH, else the dotnet tools directory. */
 function findBinary(env: Record<string, string | undefined>): string | null {
 	const fromEnv = env["PI_BADGER_MEM_RAG_BIN"]?.trim();
 	if (fromEnv) return fromEnv;
-	for (const name of ["racmem", "ai-raccoon"]) {
+	for (const name of ["racmem"]) {
 		const found = Bun.which(name);
 		if (found) return found;
 	}
 	const tools = join(homedir(), ".dotnet", "tools");
-	for (const name of ["racmem", "ai-raccoon"]) {
+	for (const name of ["racmem"]) {
 		if (existsSync(join(tools, name))) return join(tools, name);
 	}
 	return null;
@@ -49,10 +49,10 @@ async function main(): Promise<void> {
 	if (process.platform === "win32") return;
 	const input = JSON.parse(await Bun.stdin.text()) as { prompt?: unknown; session_id?: unknown; cwd?: unknown };
 	if (typeof input.prompt !== "string") return;
-	const env = withRaccoonEnv(process.env);
+	const env = withRacmemEnv(process.env);
 	const bin = findBinary(env);
 	if (!bin) return;
-	const client = new RaccoonStdioClient(bin, spawnChild, "raccoon-rag");
+	const client = new RacmemStdioClient(bin, spawnChild, "racmem-rag");
 	try {
 		await client.initialize();
 		const sessionId = typeof input.session_id === "string" ? input.session_id : "";

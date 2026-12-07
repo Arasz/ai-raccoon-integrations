@@ -1,12 +1,12 @@
 ---
 name: configuration
 description: >-
-  Configures the ai-raccoon server, embedding engines and file watches. Use when asked "set up
-  ai-raccoon", "memory engine not configured", "code engine not configured", "watch this
+  Configures the racmem server, embedding engines and file watches. Use when asked "set up
+  racmem", "memory engine not configured", "code engine not configured", "watch this
   directory", "change a setting", "use another data root", or "why is search keyword-only".
 ---
 
-# ai-raccoon configuration
+# racmem configuration
 
 Arguments: $ARGUMENTS
 
@@ -32,7 +32,7 @@ racmem doctor                         # bank schema, code engine, embedding sett
 ## Data root
 
 `--data-root <path>` sets the bank directory. The default is `~/.ai-raccoon`. It is a launch flag:
-put it before the verb, as in `ai-raccoon --data-root <path> doctor`.
+put it before the verb, as in `racmem --data-root <path> doctor`.
 
 ## Watches
 

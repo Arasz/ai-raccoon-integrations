@@ -1,5 +1,5 @@
 /**
- * Minimal MCP client over a stdio pipe to the `ai-raccoon` proxy child. The process is an injected
+ * Minimal MCP client over a stdio pipe to the `racmem` proxy child. The process is an injected
  * port, so this file holds no process access: each harness supplies the real spawner.
  * Initialize is memoized and dropped on any restart. Concurrent calls demux by id.
  * Every failure is an Error to the caller, which skips enrichment.
@@ -15,7 +15,7 @@ export interface Child {
 	isAlive(): boolean;
 }
 
-/** Starts the bare `ai-raccoon` binary (proxy transport, no arguments) and returns the child. */
+/** Starts the bare `racmem` binary (proxy transport, no arguments) and returns the child. */
 export type SpawnPort = (bin: string) => Child;
 
 interface Pending {
@@ -30,7 +30,7 @@ function asError(error: unknown): Error {
 	return error instanceof Error ? error : new Error(String(error));
 }
 
-export class RaccoonStdioClient {
+export class RacmemStdioClient {
 	private child: Child | null = null;
 	private seq = 0;
 	private readonly pending = new Map<number, Pending>();
@@ -40,7 +40,7 @@ export class RaccoonStdioClient {
 	constructor(
 		private readonly bin: string,
 		private readonly spawn: SpawnPort,
-		private readonly clientName = "raccoon-rag",
+		private readonly clientName = "racmem-rag",
 	) {}
 
 	isAlive(): boolean {
@@ -64,7 +64,7 @@ export class RaccoonStdioClient {
 			if (this.child !== child) return; // a retired child must not touch its replacement
 			this.child = null;
 			this.initPromise = null;
-			this.rejectAll(new Error("ai-raccoon child exited"));
+			this.rejectAll(new Error("racmem child exited"));
 		});
 		child.onError((error) => {
 			if (this.child !== child) return;
@@ -101,12 +101,12 @@ export class RaccoonStdioClient {
 		this.pending.delete(msg.id);
 		clearTimeout(call.timer);
 		if (msg.error) {
-			call.reject(new Error(`ai-raccoon: ${msg.error.message ?? "unknown error"}`));
+			call.reject(new Error(`racmem: ${msg.error.message ?? "unknown error"}`));
 			return;
 		}
 		const content = (msg.result as { content?: unknown } | null | undefined)?.content;
 		if (content !== undefined && !Array.isArray(content)) {
-			call.reject(new Error("ai-raccoon: malformed reply (content is not a list)"));
+			call.reject(new Error("racmem: malformed reply (content is not a list)"));
 			return;
 		}
 		const textPart = (content as Array<{ type?: string; text?: string }> | undefined)?.find(
@@ -153,14 +153,14 @@ export class RaccoonStdioClient {
 			"initialize",
 			{ protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: this.clientName, version: "1.0.0" } },
 			INIT_TIMEOUT_MS,
-			"ai-raccoon initialize timed out",
+			"racmem initialize timed out",
 		);
 		this.child?.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 	}
 
 	/** Raw `tools/call`: safe for concurrent use. Resolves with the reply's first text part. */
 	call(tool: string, args: Record<string, unknown>, timeoutMs: number): Promise<string> {
-		return this.request("tools/call", { name: tool, arguments: args }, timeoutMs, `ai-raccoon ${tool} timed out after ${timeoutMs}ms`);
+		return this.request("tools/call", { name: tool, arguments: args }, timeoutMs, `racmem ${tool} timed out after ${timeoutMs}ms`);
 	}
 
 	stop(): void {
@@ -171,6 +171,6 @@ export class RaccoonStdioClient {
 			// already gone
 		}
 		this.child = null;
-		this.rejectAll(new Error("ai-raccoon client stopped"));
+		this.rejectAll(new Error("racmem client stopped"));
 	}
 }
