@@ -1,6 +1,6 @@
 // Does the Haiku planner put the right ADR into the injected block more often than the raw prompt?
 // Runs the shipped path (enrichPrompt: pipeline and merge) against a bank that holds the ADRs.
-//   bun scripts/measure-planner.ts questions [0|1|terse] writes $QUESTIONS from even, odd or all records (Sonnet)
+//   bun scripts/measure-planner.ts questions [0|1|terse|review] writes $QUESTIONS from even, odd or all records (Sonnet)
 //   bun scripts/measure-planner.ts run <repeats>        needs RAC_BIN (the bank wrapper) and RAC_PROJECT
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,11 +12,12 @@ const QUESTIONS = process.env.QUESTIONS ?? join(import.meta.dir, "planner-questi
 
 if (process.argv[2] === "questions") {
   const terse = process.argv[3] === "terse";
-  const sample = terse ? files : files.filter((_, i) => i % 2 === Number(process.argv[3] ?? 0));
+  const review = process.argv[3] === "review";
+  const sample = terse || review ? files : files.filter((_, i) => i % 2 === Number(process.argv[3] ?? 0));
   const batches = Array.from({ length: Math.ceil(sample.length / 10) }, (_, i) => sample.slice(i * 10, i * 10 + 10));
   const answers = await pool(batches, 4, async (batch) => {
     const docs = batch.map((f) => `### ${f.slice(0, 4)}\n${readFileSync(join(ADR, f), "utf8").slice(0, 2500)}`).join("\n\n");
-    const text = await ask("sonnet", `${terse ? "For each decision record below, write the hurried chat message a developer would send a coding agent when they hit the problem this decision settles and do not know a decision exists. Casual, starts from what they are doing or what broke, 10 to 30 words, no record numbers, and do not reuse words from the title." : "For each decision record below, write the question a developer would type to a coding agent when they need this decision but have never read it and do not know its title. One or two sentences, at least 8 words, everyday words, no record numbers, and do not reuse words from the title."} Reply with one JSON object only, record number to question.\n\n${docs}`);
+    const text = await ask("sonnet", `${review ? "For each decision record below, write the comment a reviewer would leave on a pull request that goes against or ignores this decision, asking the agent to check how the project wants it done. The reviewer does not know a record exists. One to three sentences, no record numbers, and do not reuse words from the title." : terse ? "For each decision record below, write the hurried chat message a developer would send a coding agent when they hit the problem this decision settles and do not know a decision exists. Casual, starts from what they are doing or what broke, 10 to 30 words, no record numbers, and do not reuse words from the title." : "For each decision record below, write the question a developer would type to a coding agent when they need this decision but have never read it and do not know its title. One or two sentences, at least 8 words, everyday words, no record numbers, and do not reuse words from the title."} Reply with one JSON object only, record number to question.\n\n${docs}`);
     return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Record<string, string>;
   });
   const questions = Object.fromEntries(Object.entries(Object.assign({}, ...answers) as Record<string, string>).sort());

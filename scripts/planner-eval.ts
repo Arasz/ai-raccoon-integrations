@@ -9,6 +9,7 @@ import { ask, fileOf, openBank, pool, type Row } from "./planner-bench.ts";
 import type { Variant } from "./planner-variants.ts";
 
 export const CACHE = process.env.CACHE_DIR!;
+export const DEPTH = 10;
 mkdirSync(join(CACHE, "plans"), { recursive: true });
 mkdirSync(join(CACHE, "search"), { recursive: true });
 
@@ -21,7 +22,7 @@ export async function cached(kind: "plans" | "search", key: unknown, make: () =>
 }
 
 const client = await openBank();
-const search = (query: string, limit: number, args: Record<string, unknown>) =>
+export const search = (query: string, limit: number, args: Record<string, unknown>) =>
   cached("search", [query, limit], () => client.call("query", { ...args, query, limit }, 60_000));
 
 type Hit = { path?: string; sourceFile?: string };
@@ -39,7 +40,7 @@ function fuse(lists: string[][]): string[] {
 }
 
 /** Every query's #1, then every #2, and so on. */
-function interleave(lists: string[][]): string[] {
+export function interleave(lists: string[][]): string[] {
   const out = new Set<string>();
   for (let rank = 0; lists.some((l) => rank < l.length); rank++) for (const l of lists) if (rank < l.length) out.add(l[rank]!);
   return [...out];
@@ -66,6 +67,17 @@ export async function measure(row: Row, planText: string) {
   const want = row.ids.map(fileOf);
   const has = (docs: string[]) => want.filter((f) => docs.includes(f)).length / want.length;
   const withRaw = [raw, ...lists];
+  // Deeper searches of the same queries, grouped by the plan's topics.
+  const bank = { projectId: process.env.RAC_PROJECT!, sessionId: "measure" };
+  const deep = async (query: string) => docsOf(await search(query, DEPTH, bank));
+  const topics: string[][][] = [];
+  for (const concept of plan.status === "ok" ? plan.plan.concepts : []) {
+    const found: string[][] = [];
+    for (const query of concept.queries) found.push(await deep(query));
+    topics.push(found);
+  }
+  const deepRaw = await deep(row.prompt);
+  const deepAll = [deepRaw, ...topics.flat()];
   const merged: Record<string, number> = {
     shipped: has(outcome.status === "enriched" ? outcome.entries.map((e) => basename(e.path)) : []),
     seen: has(lists.flat()),
@@ -74,6 +86,12 @@ export async function measure(row: Row, planText: string) {
     merged[`rrf${k}`] = has(fuse(lists).slice(0, k));
     merged[`rrf+raw${k}`] = has(fuse(withRaw).slice(0, k));
     merged[`interleave+raw${k}`] = has(interleave(withRaw).slice(0, k));
+  }
+  for (const k of [5, 8]) {
+    merged[`deep-interleave${k}`] = has(interleave(deepAll).slice(0, k));
+    merged[`deep-rrf${k}`] = has(fuse(deepAll).slice(0, k));
+    // One turn per topic, so a topic with more queries takes no more slots.
+    merged[`topic${k}`] = has(interleave([deepRaw, ...topics.map(fuse)]).slice(0, k));
   }
   return { merged, planned: plan.status === "ok", queries, lists, raw };
 }
