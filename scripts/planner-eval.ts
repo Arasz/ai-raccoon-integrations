@@ -47,20 +47,21 @@ function interleave(lists: string[][]): string[] {
 
 export async function measure(row: Row, planText: string) {
   const plan = parsePlan(planText);
-  const lists: string[][] = [];
   const outcome = await enrichPrompt(
     { prompt: row.prompt, sessionId: "measure", cwd: "/" },
     {
       env: {},
       call: async (_tool, args) => {
-        const text = await search(args["query"] as string, args["limit"] as number, args);
-        lists.push(docsOf(text));
-        return text;
+        return await search(args["query"] as string, args["limit"] as number, args);
       },
       readProjectId: () => process.env.RAC_PROJECT!,
       plan: async () => (plan.status === "ok" ? { status: "ok", plan: plan.plan } : { status: "fallback", reason: plan.reason }),
     },
   );
+  const queries = plan.status === "ok" ? plan.plan.concepts.flatMap((c) => c.queries) : [];
+  // One reply per planned query, in plan order, so each query keeps its own results.
+  const lists: string[][] = [];
+  for (const query of queries) lists.push(docsOf(await search(query, 5, { projectId: process.env.RAC_PROJECT!, sessionId: "measure" })));
   const raw = docsOf(await search(row.prompt, 5, { projectId: process.env.RAC_PROJECT!, sessionId: "measure" }));
   const want = row.ids.map(fileOf);
   const has = (docs: string[]) => want.filter((f) => docs.includes(f)).length / want.length;
@@ -74,7 +75,7 @@ export async function measure(row: Row, planText: string) {
     merged[`rrf+raw${k}`] = has(fuse(withRaw).slice(0, k));
     merged[`interleave+raw${k}`] = has(interleave(withRaw).slice(0, k));
   }
-  return { merged, planned: plan.status === "ok", queries: plan.status === "ok" ? plan.plan.concepts.flatMap((c) => c.queries) : [], lists, raw };
+  return { merged, planned: plan.status === "ok", queries, lists, raw };
 }
 
 export type Result = Awaited<ReturnType<typeof measure>> & { row: Row; repeat: number };

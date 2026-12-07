@@ -608,6 +608,17 @@ describe("error and tolerance (S10, S11, S12, S15)", () => {
 // ------------------------------------------------------------------ pool, usage, clamp
 
 describe("pool, usage, clamp (C4)", () => {
+	test("hits with a reply position are batched by position, not by ranking", async () => {
+		const stub = answeringStub();
+		const { deps } = depsFor(stub);
+		const candidates = Array.from({ length: 13 }, (_, i) => cand(`h${i}`, { ranking: i, position: i }));
+		await createJevScorer(deps)(PROMPT, candidates, signal(), DEADLINE);
+		const first = JSON.parse(stub.calls[0]!.init.body) as { questions: Record<string, { instructions: { candidate: { path: string } } }> };
+		const paths = Object.values(first.questions).map((q) => q.instructions.candidate.path);
+		expect(paths).toContain("docs/h0.md");
+		expect(paths).not.toContain("docs/h12.md");
+	});
+
 	test("C4 pool cap 48 by server ranking before batching", async () => {
 		const stub = answeringStub();
 		const { deps } = depsFor(stub);

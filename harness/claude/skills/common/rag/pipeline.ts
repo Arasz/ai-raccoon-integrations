@@ -378,6 +378,7 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		const memHits: PipelineCandidate[] = [];
 		const codeHits: PipelineCandidate[] = [];
 		let lastError: string | undefined;
+		let inputAnswered = false;
 		for (let i = 0; i < searches.length; i++) {
 			if (shared.signal.aborted) break;
 			if (remaining() <= budget.scoreMs + 500) break;
@@ -395,6 +396,7 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 				lastError = "malformed search envelope";
 				continue;
 			}
+			if (i === 0) inputAnswered = true;
 			memHits.push(...annotate(parsed.mem, "memory", searches[i]!.q, searches[i]!.concept));
 			codeHits.push(...annotate(parsed.code, "code", searches[i]!.q, searches[i]!.concept));
 		}
@@ -405,7 +407,11 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		const byPosition = (a: PipelineCandidate, b: PipelineCandidate): number => (a.position ?? 0) - (b.position ?? 0);
 		const deduped = dedupePool(memHits.sort(byPosition), codeHits.sort(byPosition));
 		const poolAll = [...deduped.mem, ...deduped.code];
-		if (poolAll.length === 0) return await fallback("no-candidates", lastError);
+		if (poolAll.length === 0) {
+			// The fallback is a search of the input query; one that already answered finds nothing new.
+			if (inputAnswered) return finish({ status: "fallback", reason: "no-candidates", queries: queries.map((entry) => entry.q) });
+			return await fallback("no-candidates", lastError);
+		}
 
 		const pool = poolAll.sort(compareCandidates).slice(0, SCORE_POOL_MAX);
 

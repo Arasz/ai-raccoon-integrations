@@ -177,7 +177,7 @@ describe("planner prompts", () => {
 	test("P13 the system prompt keeps the JSON-only contract and stays inside the parser's limits", () => {
 		expect(PLANNER_SYSTEM).toContain('{"concepts":[{"name":"<short concept name>","queries":["<query>","<query>"]}]}');
 		expect(PLANNER_SYSTEM).toContain("no tools");
-		// The parser drops a plan with more than 6 queries, so the prompt must say so.
+		// The parser keeps only the first 6 queries, so the prompt must say so.
 		expect(PLANNER_SYSTEM).toContain("at most 6 queries in total, each at most 300 characters");
 	});
 });

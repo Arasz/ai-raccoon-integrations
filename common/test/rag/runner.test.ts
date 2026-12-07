@@ -346,12 +346,13 @@ describe("failure semantics", () => {
 		expect(result.mem.length).toBeGreaterThan(0);
 	});
 
-	test("R8 zero candidates skip scoring and take the single-query fallback", async () => {
+	test("R8 zero candidates skip scoring and do not search the answered input query again", async () => {
 		let scoreCalls = 0;
-		let rawCalls = 0;
-		// Empty in the planned pass; the fallback's own search of the input query finds the hit.
-		const search = async (query: string): Promise<string> =>
-			query === "raw" && ++rawCalls > 1 ? envelope([hit("h-raw", "docs/raw.md", 1)]) : envelope([]);
+		const searched: string[] = [];
+		const search = async (query: string): Promise<string> => {
+			searched.push(query);
+			return envelope([]);
+		};
 		const score: PipelineScorerFn = async (_p, candidates) => {
 			scoreCalls += 1;
 			return { results: candidates.map((c) => ({ hash: c.hash, score: 1 })), usage: { input_tokens: 0, output_tokens: 0, cost: 0 }, batches: 1 };
@@ -360,7 +361,7 @@ describe("failure semantics", () => {
 		expect(scoreCalls).toBe(0);
 		expect(result.status).toBe("fallback");
 		expect(result.reason).toBe("no-candidates");
-		expect(result.mem.map((h) => h.hash)).toEqual(["h-raw"]);
+		expect(searched).toEqual(["raw", "q1", "q2"]);
 	});
 
 	test("C4 toEnvelope is the bank envelope on every path", async () => {

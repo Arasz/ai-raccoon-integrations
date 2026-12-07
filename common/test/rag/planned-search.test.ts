@@ -32,6 +32,21 @@ describe("planned search", () => {
     expect(out.docs).toEqual(["r1", "a1", "b1", "r2", "a2"]);
   });
 
+  test("a code hit found twice keeps its best position too", async () => {
+    const code = (name: string) => ({ ...hit(name, 1), path: `${name}.ts` });
+    const replies: Record<string, ReturnType<typeof hit>[]> = {
+      [RAW]: ["r1", "r2", "r3", "r4", "r5", "shared"].map(code),
+      one: [code("shared")],
+    };
+    const pipeline = createQueryPipeline({
+      env: {},
+      plan: async () => ({ status: "ok", plan: { concepts: [{ name: "c", queries: ["one", "two"] }] } }),
+      search: async (query) => JSON.stringify({ data: { results: [], code: replies[query] ?? [] } }),
+    });
+    const result = await pipeline.retrieveResult({ query: RAW });
+    expect(result.code.map((h) => h.hash).slice(0, 2)).toEqual(["r1", "shared"]);
+  });
+
   test("a document found twice keeps its best position", async () => {
     const out = await run({
       [RAW]: [hit("r1", 1), hit("r2", 0.9), hit("r3", 0.9), hit("r4", 0.9), hit("r5", 0.9), hit("shared", 0.8)],

@@ -82,7 +82,6 @@ function scoreOf(hit: MergeCandidate): number | null {
 
 /** The server's relevance score (higher is better), or -Infinity when absent/non-numeric. */
 function serverRankOf(hit: MergeCandidate): number {
-	// Plan §2: finite number → itself; numeric string → parsed; anything else → +Infinity.
 	const raw = hit.ranking;
 	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY;
 	if (typeof raw === "string" && raw.trim() !== "") {

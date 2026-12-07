@@ -18,6 +18,8 @@ Measured on ADR questions (`scripts/tune-planner.ts`): the planner's searches fo
 
 The block keeps 5 slots.
 
+Limit: with more than 3 topics the parser keeps the first 6 queries; only the search of the own prompt covers the rest.
+
 ## Rejected
 
 - Reciprocal rank fusion: below interleaving at 5 slots on the same cached searches.

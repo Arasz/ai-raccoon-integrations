@@ -407,10 +407,13 @@ function serverRankOf(candidate: PipelineCandidate): number {
 		: Number.NEGATIVE_INFINITY;
 }
 
-/** Stable sort by server ranking, best first, then cap at `SCORE_POOL_MAX`. */
+/** Stable sort by reply position, else server ranking best first; then cap at `SCORE_POOL_MAX`. */
 function capPool(candidates: readonly PipelineCandidate[]): PoolEntry[] {
 	const decorated = candidates.map((candidate, index) => ({ index, candidate }));
 	decorated.sort((a, b) => {
+		const posA = a.candidate.position;
+		const posB = b.candidate.position;
+		if (posA !== undefined && posB !== undefined) return posA - posB || a.index - b.index;
 		const rankA = serverRankOf(a.candidate);
 		const rankB = serverRankOf(b.candidate);
 		if (rankA !== rankB) return rankB - rankA;
