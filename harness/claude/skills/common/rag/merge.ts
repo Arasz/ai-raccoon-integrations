@@ -1,20 +1,20 @@
 /**
  * Pure rank+merge rule (plan §2): document identity, the total-order comparator,
- * the per-kind dedupe pool and the document-aware five-slot `mergeSelect`.
+ * the per-kind dedupe pool and the document-aware `mergeSelect`.
  *
  * Purity rules (house convention, decision-router-client.ts precedent): zero
  * imports; no clock, no I/O, no env. `MergeCandidate` below is a structural twin
  * of types.ts's `PipelineCandidate`, copied by contract so this file stays
  * import-free.
  *
- * Merge contract: 5 slots total across memory + code (R3). Pass 1 takes the best
+ * Merge contract: 8 slots total across memory + code (R3). Pass 1 takes the best
  * chunk per distinct document (null-scored distinct documents included — a null
  * is missing evidence about one chunk, not proof the document is irrelevant).
  * Pass 2 backfills only from documents already admitted, in global rank order,
  * never repeating a chosen chunk.
  */
 
-export const MERGE_SLOTS = 5;
+export const MERGE_SLOTS = 8;
 
 export interface MergeCandidate {
 	hash: string;
