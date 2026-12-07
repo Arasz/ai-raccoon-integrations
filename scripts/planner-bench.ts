@@ -2,9 +2,9 @@
 import { spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { RaccoonStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
+import { RacmemStdioClient, type SpawnPort } from "../common/src/rag/stdio-client.ts";
 
-export const ADR = process.env.ADR_DIR ?? join(import.meta.dir, "../../ai-raccoon/docs/adr");
+export const ADR = process.env.ADR_DIR ?? join(import.meta.dir, "../../ai-raccoon", "docs/adr");
 export const files = readdirSync(ADR).filter((f) => /^\d{4}-.*\.md$/.test(f)).sort();
 export const fileOf = (id: string) => files.find((f) => f.startsWith(`${id}-`))!;
 const title = (f: string) => readFileSync(join(ADR, f), "utf8").split("\n").find((l) => l.startsWith("# "))!.slice(2);
@@ -49,8 +49,8 @@ const spawnChild: SpawnPort = (bin) => {
   return { write: (l) => void p.stdin?.write(l), onStdout: (cb) => void p.stdout?.on("data", (c: Buffer) => cb(c.toString())), onExit: (cb) => void p.on("exit", cb), onError: (cb) => void p.on("error", cb), terminate: () => void p.kill(), isAlive: () => p.exitCode === null };
 };
 
-export async function openBank(): Promise<RaccoonStdioClient> {
-  const client = new RaccoonStdioClient(process.env.RAC_BIN!, spawnChild, "measure");
+export async function openBank(): Promise<RacmemStdioClient> {
+  const client = new RacmemStdioClient(process.env.RAC_BIN!, spawnChild, "measure");
   await client.initialize();
   return client;
 }

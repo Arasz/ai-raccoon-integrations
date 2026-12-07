@@ -50,7 +50,7 @@
   "0098": "Do the logged queries and timing stats get uploaded to the remote copy when the database is shared between machines?",
   "0100": "Why does the cleanup that merges duplicate project identifiers keep planning the same moves every time I run it, and which rows should it actually move?",
   "0102": "After we merged duplicate project names, old configs keep saving under the stale names. How should the server treat those incoming saves, and where is that mapping kept?",
-  "0104": "Why can't I launch ai-raccoon as a self-contained process talking over standard input and output anymore, and what should I run instead?",
+  "0104": "Why can't I launch racmem as a self-contained process talking over standard input and output anymore, and what should I run instead?",
   "0106": "How does the client know that whatever is already listening on the local port is really our program before handing it the secret token?",
   "0108": "Which model do we ship by default to turn both notes and source files into vectors, and why was that one picked over the others?",
   "0110": "Can Apple's own array framework be used to speed up vector generation on M-series Macs, and what had to change in the model graph?",
@@ -77,5 +77,5 @@
   "0153": "A binary or unparseable document gets processed again on every startup-style sweep of a folder. How should we remember that we couldn't index it?",
   "0155": "After a restart an unchanged folder still shows as scanning, Jupyter files with broken emoji escapes fail to index, and warnings repeat without a configured embedding model. How should these behave?",
   "0157": "How should we store several repository IDs on a single diagnostic record so filtering stays exact even when an ID itself contains a separator character?",
-  "0159": "We're rebranding the tool: which commands, packages and identifiers should change, and which old ai-raccoon ones must stay so existing installs keep working?"
+  "0159": "We're rebranding the tool: which commands, packages and identifiers should change, and which old racmem ones must stay so existing installs keep working?"
 }
