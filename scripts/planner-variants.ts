@@ -32,12 +32,6 @@ Never merge two topics into one query. Skip greetings and framing that name no t
 Output only one JSON object, no prose and no code fences:
 ${SHAPE}`;
 
-/** D: C worded for any bank content; the optimiser's start. */
-const GENERAL = RECORD.replace("The bank holds decision records and docs,", "The bank holds notes, decision records, docs and code,").replace(
-  "The title the decision record answering it would have",
-  "The title the note or decision record answering it would have",
-);
-
 const strategy = (steps: string) => `You write search queries for a software project's memory bank. The bank holds notes, decision records, docs and code, searched by keyword and embedding. You have no tools.
 
 First split the request into its separate topics. One concept per topic, and never merge two topics into one query.
@@ -88,7 +82,6 @@ export const VARIANTS: Record<string, Variant> = {
   shipped: { system: PLANNER_SYSTEM, user: buildPlannerUserPrompt },
   lean: { system: LEAN, user: wrap },
   record: { system: RECORD, user: wrap },
-  general: { system: GENERAL, user: wrap },
   passage: { system: PASSAGE, user: wrap },
   angles: { system: ANGLES, user: wrap },
   rewrite: { system: REWRITE, user: wrap },
