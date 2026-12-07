@@ -8,7 +8,7 @@ Adds ai-raccoon memory context to each substantial prompt. It is a command hook 
 
 ## What it does
 
-On `UserPromptSubmit` it checks the prompt (not a slash command, not a control word, long enough, not already a memory block). It then runs one `query` against the bank and prints the hits as `additionalContext`, headed `Memory context (ai-raccoon query, snippets …)`, with the entry hashes. If `OPENROUTER_API_KEY` is set, hits are also scored (the pipeline's Jev step). Any failure prints nothing and exits 0.
+On `UserPromptSubmit` it checks the prompt (not a slash command, not a control word, long enough, not already a memory block, not a task notification or a message from another agent). It then runs one `query` against the bank and prints the hits as `additionalContext`, headed `Memory context (ai-raccoon query, snippets …)`, with the entry hashes. If `OPENROUTER_API_KEY` is set, hits are also scored (the pipeline's Jev step). Any failure prints nothing and exits 0.
 
 Needs the `ai-raccoon` (or `racmem`) binary: `RACCOON_RAG_BIN`, else `PATH`, else `~/.dotnet/tools`. It starts the binary with no arguments, so the bank is the one your server uses (`--data-root` is the server's setting).
 

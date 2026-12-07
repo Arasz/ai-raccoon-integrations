@@ -121,9 +121,12 @@ export const MEMORY_BLOCK_HEADERS: readonly string[] = [
 	"Memory context (ai-raccoon get_entry, expanded — query: ",
 ];
 
-/** True when *text* starts with a memory block header — a harness-written turn. */
+/** How a background task's notification and another agent's message start. */
+const AGENT_TURN_OPENERS: readonly string[] = ["<task-notification>", "<agent-message from="];
+
+/** True when *text* starts as a memory block, task notification or agent message — a harness-written turn. */
 export function isInjectedTurn(text: string): boolean {
-	return MEMORY_BLOCK_HEADERS.some((header) => text.startsWith(header));
+	return [...MEMORY_BLOCK_HEADERS, ...AGENT_TURN_OPENERS].some((opener) => text.startsWith(opener));
 }
 
 /**
@@ -143,7 +146,7 @@ export function shouldEnrich(
 	const minWords = opts?.minWords ?? 6;
 	const text = rawPrompt.trim();
 	if (!text) return { enrich: false, reason: "empty", query: "", uniqueWords: 0 };
-	// A turn that is a memory block is the harness's own output: never enrich it.
+	// The harness wrote this turn, not a person: never enrich it.
 	if (isInjectedTurn(text)) {
 		return { enrich: false, reason: "injected-turn", query: "", uniqueWords: 0 };
 	}
