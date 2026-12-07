@@ -25,3 +25,14 @@ Limit: with more than 3 topics the parser keeps the first 6 queries; only the se
 - Reciprocal rank fusion: below interleaving at 5 slots on the same cached searches.
 - Optimiser edits to the prompt (six gated steps): none passed the held-out gate.
 - A larger block: costs context on every prompt; left to the owner.
+
+## Round 2: larger changes, none adopted (2026-12-07)
+
+Percentages: every wanted document is in the block.
+
+- Other query strategies (guessed passage, three query kinds), deeper searches and one slot turn per topic: no gain on the tuning set.
+- A model rerank of the candidates: 86% against 72% on the tuning set with file names shown, 66% with snippets only. The gain came from this corpus's descriptive file names (`scripts/rerank-planner.ts`, `NAMES=0`).
+- A rewritten planner prompt (variant `rewrite`): held-out `scripts/planner-questions-final2.json`, 470 runs, 5 slots: 80% against 81% for the shipped prompt, 37 runs better and 44 worse. The gate rejected it.
+
+`planner-questions-final2.json` has now been used once; a later round needs a new held-out set.
+
