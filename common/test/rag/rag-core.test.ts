@@ -20,6 +20,18 @@ import {
 } from "../../src/rag/rag-core.ts";
 
 describe("shouldEnrich filter gates", () => {
+	test("agent messages and task notifications are not searched", () => {
+		const words = "review the retrieval pipeline tests and report every surviving mutation";
+		for (const turn of [
+			`<task-notification>\n<task-id>a80c</task-id>\n<summary>${words}</summary>\n</task-notification>`,
+			`<agent-message from="a80c">\n${words}\n</agent-message>`,
+		]) {
+			expect(shouldEnrich(turn)).toEqual({ enrich: false, reason: "injected-turn", query: "", uniqueWords: 0 });
+		}
+		// A person who quotes a tag inside their own words is still searched.
+		expect(shouldEnrich(`why does <task-notification> reach the hook? ${words}`).enrich).toBe(true);
+	});
+
 	test("the IDEA prompt enriches", () => {
 		const prompt =
 			"IDEA: using ai-raccoon as a RAG we want prompt augmentation with filtering implemented as extension";
