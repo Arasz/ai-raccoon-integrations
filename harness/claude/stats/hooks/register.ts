@@ -24,17 +24,34 @@ function projectLines(stats: Stats): string[] {
     .map(([id, c]) => `  ${id}: ${c.search} search, ${c.save} save, ${c.decision} decision`);
 }
 
-/** ` · rag <entries injected> <share used>%` for this session; "" when raccoon-rag has never run. */
+/** Distinct entries in raccoon-rag's injected log; a line cut short by a concurrent write is skipped. */
+function injectedCount(log: string): number {
+  const hashes = new Set<string>();
+  for (const line of log.split("\n")) {
+    try {
+      for (const { hash } of (JSON.parse(line) as { entries: { hash: string }[] }).entries) hashes.add(hash);
+    } catch {
+      // blank or partial line
+    }
+  }
+  return hashes.size;
+}
+
+/** ` · rag <entries injected> [<share used>%]` for this session; "" when raccoon-rag has never run. */
 async function ragPart($: EngineInterface): Promise<string> {
   try {
     const own = (await $.process.hookEnv())["CLAUDE_PLUGIN_DATA"];
     // raccoon-rag keeps its counts in the data folder beside this plugin's.
     const dir = own?.replace(/raccoon-stats(?=[^/]*$)/, "raccoon-rag");
     if (!dir || dir === own || !(await $.fs.exists(dir))) return "";
-    const file = `${dir}/used/${(await $.session.id()).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80)}.json`;
-    if (!(await $.fs.exists(file))) return " · rag 0 0%";
+    const name = (await $.session.id()).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
+    // The log is written with the prompt; the used count only when a turn stops.
+    const log = `${dir}/injected/${name}.jsonl`;
+    const count = (await $.fs.exists(log)) ? injectedCount(await $.fs.read(log)) : 0;
+    const file = `${dir}/used/${name}.json`;
+    if (!(await $.fs.exists(file))) return ` · rag ${count}`;
     const { injected, used } = JSON.parse(await $.fs.read(file)) as { injected: number; used: number };
-    return ` · rag ${injected} ${injected > 0 ? Math.round((used / injected) * 100) : 0}%`;
+    return ` · rag ${count || injected} ${injected > 0 ? Math.round((used / injected) * 100) : 0}%`;
   } catch {
     return "";
   }
@@ -65,7 +82,7 @@ export const register: Register = (on) => {
   on("ui.render", { component: "StatusLine" }, ($, e, next) => {
     if (shown === undefined) return next(e);
     // Blue label, white counts (22 drops the site's dim, 2 restores it); the status line site alone draws escape sequences, so the command reply stays plain.
-    const colored = (shown + rag).replace(/^mem/, "\x1b[94mmem\x1b[39m").replace(/\?\d+ ↓\d+ ✓\d+/g, "\x1b[22;97m$&\x1b[39;2m").replace(/(?<= rag )\d+ \d+%/, "\x1b[22;97m$&\x1b[39;2m");
+    const colored = (shown + rag).replace(/^mem/, "\x1b[94mmem\x1b[39m").replace(/\?\d+ ↓\d+ ✓\d+/g, "\x1b[22;97m$&\x1b[39;2m").replace(/(?<= rag )\d+(?: \d+%)?/, "\x1b[22;97m$&\x1b[39;2m");
     const text = [e.props.text, colored].filter(Boolean).join("\n");
     return next({ ...e, props: { ...e.props, text } });
   }).catch(($, e, next) => next(e));
@@ -83,17 +100,19 @@ export const register: Register = (on) => {
     return next(e);
   }).catch(($, e, next) => next(e));
 
-  // The count is written by raccoon-rag's Stop hook; the next prompt picks up one written late.
+  // The used share is written by raccoon-rag's Stop hook; the next prompt picks up one written late.
   on("turn.complete", async ($, e, next) => {
     rag = await ragPart($);
     $.ui.invalidate("ui.render");
     return next(e);
   }).catch(($, e, next) => next(e));
 
+  // Read after `next`, so entries injected for this prompt are counted.
   on("prompt.submit", async ($, e, next) => {
+    const submitted = await next(e);
     rag = await ragPart($);
     $.ui.invalidate("ui.render");
-    return next(e);
+    return submitted;
   }).catch(($, e, next) => next(e));
 
   on("tool.call", async ($, e, next) => {
