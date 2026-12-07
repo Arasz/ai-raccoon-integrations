@@ -1,0 +1,25 @@
+# 0004: Planner prompt and planned-search merge
+
+Status: accepted, 2026-12-07. Amends 0003.
+
+## Context
+
+Measured on ADR questions (`scripts/tune-planner.ts`): the planner's searches found the wanted document far more often than it reached the injected block. Three causes:
+
+- The planned path never searched the user's own words.
+- The merge ordered hits of different searches by server `ranking`, which is normalised per reply, so every top hit tied.
+- The planner system prompt was mostly the delegator persona, which the next section told the model to ignore.
+
+## Decision
+
+1. The planner gets one short system prompt: split the request into topics, two queries per topic (the question restated, and the title the answering document would have), at most 6.
+2. The planned path searches the user's own prompt first, then the planned queries. This reverses the 0003 rule that the planned path never searches the input query.
+3. Unscored hits are ordered by their position in their own search reply: every first hit, then every second hit. A Jev score, when present, still comes first.
+
+The block keeps 5 slots.
+
+## Rejected
+
+- Reciprocal rank fusion: below interleaving at 5 slots on the same cached searches.
+- Optimiser edits to the prompt (six gated steps): none passed the held-out gate.
+- A larger block: costs context on every prompt; left to the owner.

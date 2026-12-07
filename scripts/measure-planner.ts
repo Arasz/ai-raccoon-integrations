@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enrichPrompt } from "../common/src/rag/enrich.ts";
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "../common/src/rag/planner.ts";
+import { PLANNER_SYSTEM, buildPlannerUserPrompt, parsePlan } from "../common/src/rag/planner.ts";
 import { ADR, ask, fileOf, files, loadRows, openBank, pool, type Row } from "./planner-bench.ts";
 
 const QUESTIONS = process.env.QUESTIONS ?? join(import.meta.dir, "planner-questions.json");
@@ -54,7 +54,7 @@ async function measure(row: Row, plan: ReturnType<typeof parsePlan> | null) {
 }
 
 const plans = await pool(rows.flatMap((row) => Array.from({ length: repeats }, () => row)), 8, async (row) =>
-  parsePlan(await ask("haiku", buildPlannerUserPrompt(row.prompt), `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`)),
+  parsePlan(await ask("haiku", buildPlannerUserPrompt(row.prompt), PLANNER_SYSTEM)),
 );
 type Measured = Awaited<ReturnType<typeof measure>>;
 const results: (Row & { raw: Measured; planned: Measured[]; unplanned: number })[] = [];

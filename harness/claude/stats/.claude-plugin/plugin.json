@@ -1,6 +1,6 @@
 {
   "name": "racmem-stats",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Status line and /racmem-stats: counts of racmem search, save and decision calls. Logs numbers only, never query or note text.",
   "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
   "homepage": "https://github.com/Arasz/racmem-integrations",

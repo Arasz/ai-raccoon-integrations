@@ -1,5 +1,5 @@
 // Candidate planner prompts for scripts/tune-planner.ts.
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt } from "../common/src/rag/planner.ts";
+import { PLANNER_SYSTEM, buildPlannerUserPrompt } from "../common/src/rag/planner.ts";
 
 export interface Variant {
   system: string;
@@ -32,15 +32,8 @@ Never merge two topics into one query. Skip greetings and framing that name no t
 Output only one JSON object, no prose and no code fences:
 ${SHAPE}`;
 
-/** D: C worded for any bank content; the optimiser's start. */
-const GENERAL = RECORD.replace("The bank holds decision records and docs,", "The bank holds notes, decision records, docs and code,").replace(
-  "The title the decision record answering it would have",
-  "The title the note or decision record answering it would have",
-);
-
 export const VARIANTS: Record<string, Variant> = {
-  shipped: { system: `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`, user: buildPlannerUserPrompt },
+  shipped: { system: PLANNER_SYSTEM, user: buildPlannerUserPrompt },
   lean: { system: LEAN, user: wrap },
   record: { system: RECORD, user: wrap },
-  general: { system: GENERAL, user: wrap },
 };

@@ -29,7 +29,7 @@ import {
 	type PlannerResult,
 } from "./types.ts";
 import { withRacmemEnv } from "./env.ts";
-import { MERGE_SLOTS, dedupePool, mergeSelect } from "./merge.ts";
+import { MERGE_SLOTS, compareCandidates, dedupePool, mergeSelect } from "./merge.ts";
 import { createRegistryPlanner } from "./planner-call.ts";
 import {
 	SCORE_BATCH_MAX,
@@ -132,24 +132,13 @@ function dedupeQueries(
 	return out;
 }
 
-function serverRank(hit: PipelineCandidate): number {
-	// The server's relevance score: higher is better; anything unreadable sorts last.
-	const raw = hit.ranking;
-	if (typeof raw === "number") return Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY;
-	if (typeof raw === "string" && raw.trim() !== "") {
-		const parsed = Number(raw);
-		if (Number.isFinite(parsed)) return parsed;
-	}
-	return Number.NEGATIVE_INFINITY;
-}
-
 function annotate(
 	hits: PipelineCandidate[] | undefined,
 	kind: "memory" | "code",
 	query: string,
 	concept: string,
 ): PipelineCandidate[] {
-	return (hits ?? []).map((hit) => ({ ...hit, kind, query, concept }));
+	return (hits ?? []).map((hit, position) => ({ ...hit, kind, query, concept, position }));
 }
 
 /**
@@ -384,16 +373,18 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 		if (queries.length === 0) return await fallback("invalid-shape");
 
 		const s0 = now();
+		// The user's own words go first: a plan adds queries, it does not replace the request.
+		const searches = [{ q: input.query, concept: "request" }, ...queries];
 		const memHits: PipelineCandidate[] = [];
 		const codeHits: PipelineCandidate[] = [];
 		let lastError: string | undefined;
-		for (let i = 0; i < queries.length; i++) {
+		for (let i = 0; i < searches.length; i++) {
 			if (shared.signal.aborted) break;
 			if (remaining() <= budget.scoreMs + 500) break;
 			const ms = Math.min(budget.searchMs, Math.max(0, remaining() - budget.scoreMs));
 			if (ms <= 0) break;
-			emit({ stage: "searching", index: i + 1, total: queries.length, query: queries[i]!.q, concept: queries[i]!.concept });
-			const outcome = await race(callSafe(() => deps.search(queries[i]!.q, budget.searchLimit, ms)), ms, undefined, shared.signal);
+			emit({ stage: "searching", index: i + 1, total: searches.length, query: searches[i]!.q, concept: searches[i]!.concept });
+			const outcome = await race(callSafe(() => deps.search(searches[i]!.q, budget.searchLimit, ms)), ms, undefined, shared.signal);
 			if (outcome.aborted === true) break;
 			if (outcome.timedOut || outcome.error !== undefined || outcome.value === undefined) {
 				lastError = outcome.error ?? `search timed out after ${ms}ms`;
@@ -404,21 +395,19 @@ export async function runPipeline(deps: QueryPipelineDeps, input: { query: strin
 				lastError = "malformed search envelope";
 				continue;
 			}
-			memHits.push(...annotate(parsed.mem, "memory", queries[i]!.q, queries[i]!.concept));
-			codeHits.push(...annotate(parsed.code, "code", queries[i]!.q, queries[i]!.concept));
+			memHits.push(...annotate(parsed.mem, "memory", searches[i]!.q, searches[i]!.concept));
+			codeHits.push(...annotate(parsed.code, "code", searches[i]!.q, searches[i]!.concept));
 		}
 		counters.searchMs = now() - s0;
 		if (shared.signal.aborted) return finish({ status: "fallback", reason: "aborted", mem: [], code: [] });
 
-		const deduped = dedupePool(memHits, codeHits);
+		// Best position first, so dedupe keeps a document where it ranked highest.
+		const byPosition = (a: PipelineCandidate, b: PipelineCandidate): number => (a.position ?? 0) - (b.position ?? 0);
+		const deduped = dedupePool(memHits.sort(byPosition), codeHits.sort(byPosition));
 		const poolAll = [...deduped.mem, ...deduped.code];
 		if (poolAll.length === 0) return await fallback("no-candidates", lastError);
 
-		const pool = poolAll
-			.map((hit, index) => ({ hit, index }))
-			.sort((a, b) => serverRank(b.hit) - serverRank(a.hit) || a.index - b.index)
-			.map((entry) => entry.hit)
-			.slice(0, SCORE_POOL_MAX);
+		const pool = poolAll.sort(compareCandidates).slice(0, SCORE_POOL_MAX);
 
 		emit({ stage: "scoring", candidates: pool.length, batches: Math.ceil(pool.length / SCORE_BATCH_MAX) });
 		const c0 = now();

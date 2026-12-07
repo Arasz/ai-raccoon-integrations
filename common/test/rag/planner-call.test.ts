@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRegistryPlanner } from "../../src/rag/planner-call.ts";
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt } from "../../src/rag/planner.ts";
+import { PLANNER_SYSTEM, buildPlannerUserPrompt } from "../../src/rag/planner.ts";
 import type { PlannerFallbackReason, PlannerResult, PipelinePlannerFn } from "../../src/rag/types.ts";
 
 const query = "explain the delegation timeout watchdog and how retries interact with the queue";
@@ -97,12 +97,9 @@ describe("createRegistryPlanner — registry.complete call shape", () => {
 		expect(Object.keys(call.options)).toEqual(["signal"]);
 		expect(call.options.signal).toBe(controller.signal);
 
-		// System prompt = persona + blank line + addendum (plan §3).
-		expect(call.context.systemPrompt).toBe(`${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`);
-		expect(call.context.systemPrompt?.startsWith(DELEGATOR_PERSONA)).toBe(true);
-		expect(call.context.systemPrompt).toContain(PLANNER_ADDENDUM);
+		expect(call.context.systemPrompt).toBe(PLANNER_SYSTEM);
 
-		// One user message with the measured harness prompt carrying the raw query.
+		// One user message carrying the raw query.
 		expect(call.context.messages).toEqual([{ role: "user", content: buildPlannerUserPrompt(query) }]);
 	});
 

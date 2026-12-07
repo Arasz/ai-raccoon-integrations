@@ -10,7 +10,7 @@
  * resolves a typed `PlannerResult`.
  */
 
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "./planner.ts";
+import { PLANNER_SYSTEM, buildPlannerUserPrompt, parsePlan } from "./planner.ts";
 import { QUERY_PIPELINE_PLANNER_MODEL_ENV } from "./types.ts";
 import type { PlannerResult, PipelinePlannerFn } from "./types.ts";
 
@@ -97,7 +97,7 @@ export function createRegistryPlanner(options: CreateRegistryPlannerOptions): Pi
 			if (resolved === null || resolved === undefined) return { status: "fallback", reason: "no-model" };
 
 			const context: PlannerContext = {
-				systemPrompt: `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`,
+				systemPrompt: PLANNER_SYSTEM,
 				messages: [{ role: "user", content: buildPlannerUserPrompt(query) }],
 			};
 			const message = await registry.complete(resolved, context, { signal });

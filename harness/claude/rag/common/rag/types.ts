@@ -25,6 +25,8 @@ export type PipelineSearchFn = (query: string, limit: number, timeoutMs: number)
 export interface PipelineCandidate {           // structural twin of rag-core MemoryHit
 	hash: string; path?: string; sourceFile?: string; snippet?: string;
 	ranking?: number | string; lineStart?: number; lineEnd?: number;
+	/** Index of the hit in its own search reply. */
+	position?: number;
 	kind?: "memory" | "code"; score?: number | null;
 	query?: string; concept?: string;
 }

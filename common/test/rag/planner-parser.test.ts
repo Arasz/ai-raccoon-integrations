@@ -1,33 +1,10 @@
 /**
- * PKG-1 planner-parser rows (P1–P10, corrected per the plan-review C2 section)
- * plus the persona pin and the prompt-assembly pin.
- *
- * Pure unit tests: no clock, no I/O beyond reading the persona source file for
- * the pin, no env, no randomness. The measured F4 bytes are pasted verbatim
- * (unterminated fragment first, then the complete object) and the measured
- * planner user prompt prefix is an independent copy of the harness prompt.
+ * Planner parser rows (P1–P10) and the prompt contract. The measured F4 bytes are
+ * pasted verbatim: an unterminated fragment first, then the complete object.
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, PLANNER_USER_PREFIX, buildPlannerUserPrompt, parsePlan } from "../../src/rag/planner.ts";
-
-// The measured harness prompt prefix (research F4, 4/4 parseable), copied from
-// the harness run — the raw prompt goes between the `<<<` and `>>>` markers.
-const MEASURED_PREFIX = `You are a retrieval-query planner for an racmem memory bank. Do not use any tools. Do not read files. Do not search memory. Analyze the USER REQUEST below and produce focused query calls for a hybrid (keyword + embedding) bank.
-
-Constraints:
-- Group queries by core concept. One concept may need several angles; several concepts may each need a few angles.
-- 2 to 6 queries total, each at most 300 characters.
-- Each query must stand alone (name the actual thing, not "this" or "the issue") and must fit comfortably inside a 254-token embedding window.
-- Query the mechanism/decision content you expect to exist in a software project's docs and code, not the user's complaints or pleasantries.
-- Output ONLY one JSON object, no prose and no code fences, exactly this shape:
-{"concepts":[{"name":"<short concept name>","queries":["<query>","<query>"]}]}
-
-USER REQUEST:
-<<<
-`;
+import { PLANNER_SYSTEM, buildPlannerUserPrompt, parsePlan } from "../../src/rag/planner.ts";
 
 // The exact bytes of the one F4 run that emitted a partial JSON fragment before
 // the complete object (log d-1353). The fragment is unterminated; the complete
@@ -190,40 +167,17 @@ describe("parsePlan — last complete JSON object wins", () => {
 	});
 });
 
-describe("planner prompts — persona pin and assembly", () => {
-	test("P11 DELEGATOR_PERSONA is the bare persona body", () => {
-		// The source file lives in ai-badger; only the embedded body is pinned here.
-		expect(DELEGATOR_PERSONA.startsWith("# Delegator")).toBe(true);
-		expect(DELEGATOR_PERSONA).not.toContain("name: delegator");
-		expect(DELEGATOR_PERSONA).not.toContain("Managed by");
-	});
-
+describe("planner prompts", () => {
 	test("P12 buildPlannerUserPrompt inserts the raw query between <<< and >>> verbatim", () => {
-		const query = "  explain the delegation watchdog\nand its retries  ";
-		expect(buildPlannerUserPrompt(query)).toBe(`${MEASURED_PREFIX}${query}\n>>>`);
-		// Independent copy: the production prefix is the measured harness prompt.
-		expect(PLANNER_USER_PREFIX).toBe(MEASURED_PREFIX);
-		expect(buildPlannerUserPrompt(query)).toBe(
-			`${MEASURED_PREFIX}  explain the delegation watchdog\nand its retries  \n>>>`,
-		);
 		// No trimming, no escaping: quotes, backslashes and markers survive verbatim.
-		const tricky = 'a "quoted" \\ backslash >>> marker';
-		expect(buildPlannerUserPrompt(tricky)).toBe(`${MEASURED_PREFIX}${tricky}\n>>>`);
-		// The conservative measured constraint wording is kept.
-		expect(buildPlannerUserPrompt("q")).toContain("254-token embedding window");
+		const query = '  a "quoted" \\ backslash >>> marker\nand a second line  ';
+		expect(buildPlannerUserPrompt(query)).toBe(`USER REQUEST:\n<<<\n${query}\n>>>`);
 	});
 
-	test("P13 PLANNER_ADDENDUM pins the retrieval-query role and the JSON-only contract", () => {
-		expect(PLANNER_ADDENDUM.startsWith("## Retrieval-query planning (this call's only role)")).toBe(true);
-		expect(PLANNER_ADDENDUM).toContain('{"concepts":[{"name":"<short concept name>","queries":["<query>","<query>"]}]}');
-		expect(PLANNER_ADDENDUM).toContain("no tools");
-		expect(PLANNER_ADDENDUM).toContain("2 to 6 queries total");
-		expect(PLANNER_ADDENDUM.endsWith("the final object must still be complete and valid.")).toBe(true);
-		// The system prompt is the persona followed by the addendum (plan §3).
-		const systemPrompt = `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`;
-		expect(systemPrompt).toContain("## Retrieval-query planning (this call's only role)");
-		expect(systemPrompt.indexOf("# Delegator")).toBeLessThan(
-			systemPrompt.indexOf("## Retrieval-query planning (this call's only role)"),
-		);
+	test("P13 the system prompt keeps the JSON-only contract and stays inside the parser's limits", () => {
+		expect(PLANNER_SYSTEM).toContain('{"concepts":[{"name":"<short concept name>","queries":["<query>","<query>"]}]}');
+		expect(PLANNER_SYSTEM).toContain("no tools");
+		// The parser drops a plan with more than 6 queries, so the prompt must say so.
+		expect(PLANNER_SYSTEM).toContain("at most 6 queries in total, each at most 300 characters");
 	});
 });

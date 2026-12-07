@@ -2,7 +2,7 @@
 // racmem-stats shows how many injected entries the agent used. If mods are blocked, the command hook still works alone.
 import type { EngineInterface, Register } from "claude-code";
 import { encodePlan, planKey } from "../common/rag/plan-file.ts";
-import { DELEGATOR_PERSONA, PLANNER_ADDENDUM, buildPlannerUserPrompt, parsePlan } from "../common/rag/planner.ts";
+import { PLANNER_SYSTEM, buildPlannerUserPrompt, parsePlan } from "../common/rag/planner.ts";
 import { shouldEnrich } from "../common/rag/rag-core.ts";
 
 const PLANNER_MODEL = "haiku";
@@ -29,7 +29,7 @@ async function writePlan($: EngineInterface, text: string): Promise<void> {
   const answer = $.model.complete(
     {
       model: PLANNER_MODEL,
-      system: `${DELEGATOR_PERSONA}\n\n${PLANNER_ADDENDUM}`,
+      system: PLANNER_SYSTEM,
       prompt: buildPlannerUserPrompt(text),
       maxTokens: PLANNER_MAX_TOKENS,
       effort: "low",
