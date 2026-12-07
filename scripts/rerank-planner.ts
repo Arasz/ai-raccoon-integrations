@@ -7,6 +7,8 @@ import { ask, fileOf, pool } from "./planner-bench.ts";
 import { DEPTH, cached, interleave, search, type Result } from "./planner-eval.ts";
 
 const CANDIDATES = 15;
+/** NAMES=0 hides file names, which in this corpus spell out the titles. */
+const NAMES = process.env.NAMES !== "0";
 const results = JSON.parse(readFileSync(process.argv[2]!, "utf8")) as Result[];
 type Hit = { path?: string; sourceFile?: string; snippet?: string };
 
@@ -24,7 +26,7 @@ for (const result of results) {
     }))]);
   }
   const docs = interleave(lists).slice(0, CANDIDATES);
-  const prompt = `A developer asked:\n<<<\n${result.row.prompt}\n>>>\n\nDocuments found in the project:\n${docs.map((d, i) => `${i + 1}. ${d}: ${snippets.get(d)}`).join("\n")}\n\nOrder the documents by how directly they answer the request. When the request has several topics, cover every topic near the top. Output only a JSON array of the document numbers, best first.`;
+  const prompt = `A developer asked:\n<<<\n${result.row.prompt}\n>>>\n\nDocuments found in the project:\n${docs.map((d, i) => `${i + 1}. ${NAMES ? `${d}: ` : ""}${snippets.get(d)}`).join("\n")}\n\nOrder the documents by how directly they answer the request. When the request has several topics, cover every topic near the top. Output only a JSON array of the document numbers, best first.`;
   prepared.push({ result, docs, prompt });
 }
 

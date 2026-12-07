@@ -16,8 +16,10 @@ mkdirSync(join(CACHE, "search"), { recursive: true });
 export async function cached(kind: "plans" | "search", key: unknown, make: () => Promise<string>): Promise<string> {
   const path = join(CACHE, kind, createHash("sha256").update(JSON.stringify(key)).digest("hex"));
   if (existsSync(path)) return readFileSync(path, "utf8");
-  const value = await make();
-  if (value.trim() !== "") writeFileSync(path, value);
+  let value = await make();
+  // A search reply is JSON; anything else is a server error that must not be kept.
+  if (kind === "search" && !value.startsWith("{")) value = await make();
+  if (kind === "search" ? value.startsWith("{") : value.trim() !== "") writeFileSync(path, value);
   return value;
 }
 
