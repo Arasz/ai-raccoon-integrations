@@ -142,3 +142,20 @@ describe("findProjectId", () => {
 		expect(findProjectId("/a/b", {}, () => null)).toBeNull();
 	});
 });
+
+describe("enrichPrompt block size", () => {
+	test("a planned search puts eight memory documents in the block", async () => {
+		let search = 0;
+		const p = ports({
+			plan: async () => ({ status: "ok", plan: { concepts: [{ name: "c", queries: ["one", "two"] }] } }),
+			call: async () => {
+				const from = search++;
+				const results = [0, 1, 2, 3, 4].map((i) => ({ hash: `h${from}${i}`, ranking: 1, path: `/p/docs/${from}${i}.md`, snippet: `text of ${from}${i}` }));
+				return JSON.stringify({ data: { results, code: [] } });
+			},
+		});
+		const out = await enrichPrompt({ prompt: LONG, sessionId: "s", cwd: "/p" }, p);
+		if (out.status !== "enriched") throw new Error("expected enriched");
+		expect(out.hashes).toHaveLength(8);
+	});
+});

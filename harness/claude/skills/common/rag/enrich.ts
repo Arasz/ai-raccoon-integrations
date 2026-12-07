@@ -4,6 +4,7 @@
  */
 import { withRacmemEnv, type Env } from "./env.ts";
 import { createQueryPipeline, toEnvelope } from "./pipeline.ts";
+import { MERGE_SLOTS } from "./merge.ts";
 import type { PipelinePlannerFn } from "./types.ts";
 import { pruneHits, shouldEnrich, toMemoryContext, type MemoryHit } from "./rag-core.ts";
 
@@ -31,7 +32,6 @@ export type EnrichOutcome =
 	| { status: "skipped"; reason: string };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
-const MAX_PER_KIND = 5;
 
 function skip(reason: string): EnrichOutcome {
 	return { status: "skipped", reason };
@@ -76,8 +76,8 @@ export async function enrichPrompt(input: EnrichInput, ports: EnrichPorts): Prom
 		const results = Array.isArray(envelope.data?.results) ? (envelope.data.results as MemoryHit[]) : [];
 		const code = Array.isArray(envelope.data?.code) ? (envelope.data.code as MemoryHit[]) : [];
 		const pruned = pruneHits(results, code);
-		const mem = pruned.mem.slice(0, MAX_PER_KIND);
-		const codeHits = pruned.code.slice(0, MAX_PER_KIND);
+		const mem = pruned.mem.slice(0, MERGE_SLOTS);
+		const codeHits = pruned.code.slice(0, MERGE_SLOTS);
 		if (mem.length === 0 && codeHits.length === 0) return skip("no-hits");
 		const snippetChars = numeric(env, "PI_BADGER_MEM_RAG_SNIPPET_CHARS", 300, 50, 2000);
 		return {

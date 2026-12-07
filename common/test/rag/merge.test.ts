@@ -25,7 +25,7 @@ function cand(
 
 const hashes = (hits: readonly MergeCandidate[]): string[] => hits.map((hit) => hit.hash);
 
-describe("mergeSelect — document-aware five-slot budget", () => {
+describe("mergeSelect — document-aware slot budget", () => {
 	test("M1 five distinct documents fill five slots in descending Jev score order", () => {
 		// Insertion order is d1..d5; score order is d4,d2,d3,d1,d5 — sorting is load-bearing.
 		const pool = [
@@ -80,7 +80,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("b1", 4.5, "docs/b.md"),
 			cand("b2", 3.5, "docs/b.md"),
 		];
-		const { mem, code } = mergeSelect(pool);
+		const { mem, code } = mergeSelect(pool, 5);
 		expect(mem).toHaveLength(5);
 		expect(mem.length + code.length).toBe(5);
 		expect(hashes(mem)).toEqual(["a1", "b1", "a2", "b2", "a3"]);
@@ -103,7 +103,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("f1", 2.0, "docs/f.md"),
 			cand("f2", 1.0, "docs/f.md"),
 		];
-		const { mem } = mergeSelect(pool);
+		const { mem } = mergeSelect(pool, 5);
 		expect(mem).toHaveLength(5);
 		expect(hashes(mem)).toEqual(["a1", "b1", "c1", "d1", "e1"]);
 		expect(new Set(mem.map((hit) => docKey(hit))).size).toBe(5);
@@ -120,7 +120,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("d", 0.75, "docs/d.md"),
 			cand("e", 0.7, "docs/e.md"),
 		];
-		const { mem } = mergeSelect(pool);
+		const { mem } = mergeSelect(pool, 5);
 		expect(hashes(mem)).toEqual(["a-high", "b", "c", "d", "e"]);
 		expect(mem).toHaveLength(5);
 	});
@@ -186,21 +186,19 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("b1", 5.5, "docs/b.md"),
 			cand("b2", 2.0, "docs/b.md"),
 		];
-		const { mem } = mergeSelect(pool);
+		const { mem } = mergeSelect(pool, 5);
 		expect(mem).toHaveLength(5);
 		expect(new Set(hashes(mem)).size).toBe(5);
 		expect(hashes(mem)).toEqual(["a1", "b1", "a2", "a3", "a4"]);
 	});
 
-	test("M10 slots default to 5; a sixth distinct document is dropped", () => {
-		expect(MERGE_SLOTS).toBe(5);
-		const pool = ["d1", "d2", "d3", "d4", "d5", "d6"].map((hash, index) =>
-			cand(hash, 6 - index, `docs/${hash}.md`),
+	test("M10 slots default to 8; a ninth distinct document is dropped", () => {
+		expect(MERGE_SLOTS).toBe(8);
+		const pool = ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"].map((hash, index) =>
+			cand(hash, 9 - index, `docs/${hash}.md`),
 		);
 		const { mem } = mergeSelect(pool);
-		expect(mem).toHaveLength(5);
-		expect(hashes(mem)).toEqual(["d1", "d2", "d3", "d4", "d5"]);
-		expect(hashes(mem)).not.toContain("d6");
+		expect(hashes(mem)).toEqual(["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"]);
 	});
 
 	test("M11 each merged entry carries its own score and kind", () => {
@@ -233,7 +231,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 		expect(hashes(mem)).toEqual(["a1", "b", "a3", "a2"]);
 	});
 
-	test("M13 mem and code share the five-slot budget", () => {
+	test("M13 mem and code share the slot budget", () => {
 		// Four memory + four code candidates, strictly distinct scores: exactly five
 		// entries total across both arrays, and neither kind can take all five.
 		const pool = [
@@ -246,7 +244,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("m4", 2.1, "docs/m4.md", "memory"),
 			cand("c4", 2.0, "docs/c4.md", "code"),
 		];
-		const { mem, code } = mergeSelect(pool);
+		const { mem, code } = mergeSelect(pool, 5);
 		expect(mem.length + code.length).toBe(5);
 		expect(hashes(mem)).toEqual(["m1", "m2", "m3"]);
 		expect(hashes(code)).toEqual(["c1", "c2"]);
@@ -265,7 +263,7 @@ describe("mergeSelect — document-aware five-slot budget", () => {
 			cand("d1", 1.6, "docs/d.md"),
 			cand("e1", null, "docs/e.md"),
 		];
-		const { mem } = mergeSelect(pool);
+		const { mem } = mergeSelect(pool, 5);
 		expect(hashes(mem)).toEqual(["a1", "b1", "c1", "d1", "e1"]);
 		expect(mem[4]?.score).toBeNull();
 		expect(hashes(mem)).not.toContain("a2");
