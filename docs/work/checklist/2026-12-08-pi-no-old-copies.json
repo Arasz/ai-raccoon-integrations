@@ -1,0 +1,29 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "branch": "project-id-data-root",
+  "commit": "3a929a7e3b11e8ece84f24e8b4f990adec3bc7f7",
+  "note": "Scoped re-check of one item after the fix the README prescribes (harness/pi/README.md, 'Remove the old copies first'). The two old ai-badger extension directories were moved out of ~/.pi/agent/extensions to /tmp/pi-old-extensions-2026-12-08 on 2026-12-08. Model-backed pi sessions are unavailable until 2026-12-11, so the 'one block, not two' half of the README claim was not measured again.",
+  "scope": [
+   "no-old-copies"
+  ]
+ },
+ "derived": {
+  "commit": "3a929a7e3b11e8ece84f24e8b4f990adec3bc7f7",
+  "extension-count": "2"
+ },
+ "findings-against-prior-runs": [],
+ "items": [
+  {
+   "item": "no-old-copies",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "~/.pi/agent/extensions holds neither mem-based-rag nor query-pipeline.",
+   "command": "mv ~/.pi/agent/extensions/{mem-based-rag,query-pipeline} /tmp/pi-old-extensions-2026-12-08/ ; ls -la ~/.pi/agent/extensions ; find ~/.pi/agent/extensions -name 'mem-based-rag*' -o -name 'query-pipeline*' ; read ~/.pi/agent/settings.json",
+   "evidence": "before: mem-based-rag (218M) and query-pipeline (197M) present, neither a symlink, settings.json packages=[] ; after: 'match count = 0' ; remaining dirs: ai-badger, console-capture, decision-router, message-bus, monitor, pi-cron, router-fallback, rtk, session-signals, shift-enter-newline ; backup: ls /tmp/pi-old-extensions-2026-12-08 → mem-based-rag query-pipeline",
+   "observed-result": "Neither old copy is in the user extension directory any more, and this tree still supplies both from package.json pi.extensions (2 entries). The README's 'two memory blocks' claim was not re-measured: spawning pi is blocked by a project hook.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  }
+ ]
+}
