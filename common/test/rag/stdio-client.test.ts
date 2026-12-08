@@ -62,7 +62,7 @@ describe("RacmemStdioClient", () => {
 		expect(bins).toEqual(["racmem-bin"]);
 		expect(c.sent()[0]).toMatchObject({
 			method: "initialize",
-			params: { protocolVersion: "2025-06-18" },
+			params: { protocolVersion: "2025-11-25" },
 		});
 		c.reply({ id: c.sent()[0]!.id, result: {} });
 		await init;

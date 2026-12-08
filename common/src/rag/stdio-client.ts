@@ -61,6 +61,10 @@ function isMcpTextContent(value: unknown): value is McpTextContent {
 	return candidate.type === "text" && typeof candidate.text === "string";
 }
 
+function hasStructuredContent(result: McpToolResult): result is McpToolResult & { readonly structuredContent: unknown } {
+	return Object.hasOwn(result, "structuredContent");
+}
+
 function asError(error: unknown): Error {
 	return error instanceof Error ? error : new Error(String(error));
 }
@@ -145,7 +149,7 @@ export class RacmemStdioClient {
 			call.resolve(JSON.stringify(msg.result ?? null));
 			return;
 		}
-		if (result?.structuredContent !== undefined) {
+		if (hasStructuredContent(result)) {
 			call.resolve(JSON.stringify(result.structuredContent) ?? "null");
 			return;
 		}
@@ -194,7 +198,7 @@ export class RacmemStdioClient {
 	private async doInitialize(): Promise<void> {
 		await this.request(
 			"initialize",
-			{ protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: this.clientName, version: "1.0.0" } },
+			{ protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: this.clientName, version: "1.0.0" } },
 			INIT_TIMEOUT_MS,
 			"racmem initialize timed out",
 		);
