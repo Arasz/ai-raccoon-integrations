@@ -7,8 +7,10 @@ describe("classify", () => {
     ["mcp__ai_raccoon__query_decisions", "search"],
     ["mcp__plugin_racmem_racmem__add_memory", "save"],
     ["mcp__ai-raccoon__share_memory", "save"],
+    ["mcp__ai-raccoon__ingest", "save"],
     ["mcp__ai-raccoon__record_decision", "decision"],
     ["mcp__ai-raccoon__transition_decision", "decision"],
+    ["mcp__ai-raccoon__get_decision", "decision"],
     ["mcp__plugin_my_plugin_racmem__query", "search"],
     ["mcp__ai-raccoon__link_decisions", "decision"],
     ["mcp__racmem__query", "search"],
@@ -24,6 +26,8 @@ describe("classify", () => {
     "xmcp__ai-raccoon__query",
     "mcp__ai-raccoon__query_x",
     "mcp__ai-raccoon__get_entry",
+    "mcp__ai-raccoon__ingest_file",
+    "mcp__ai-raccoon__ingest_directory",
   ])("%s is not counted", (name) => expect(classify(name)).toBeUndefined());
 });
 

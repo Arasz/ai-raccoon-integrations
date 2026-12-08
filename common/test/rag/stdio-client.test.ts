@@ -60,7 +60,10 @@ describe("RacmemStdioClient", () => {
 		const init = client.initialize();
 		const c = children[0]!;
 		expect(bins).toEqual(["racmem-bin"]);
-		expect(c.sent()[0]).toMatchObject({ method: "initialize" });
+		expect(c.sent()[0]).toMatchObject({
+			method: "initialize",
+			params: { protocolVersion: "2025-06-18" },
+		});
 		c.reply({ id: c.sent()[0]!.id, result: {} });
 		await init;
 		expect(c.sent()[1]).toEqual({ jsonrpc: "2.0", method: "notifications/initialized" });
@@ -74,6 +77,30 @@ describe("RacmemStdioClient", () => {
 		expect(req).toMatchObject({ method: "tools/call", params: { name: "query", arguments: { q: "x" } } });
 		c.reply({ id: req.id, result: { content: [{ type: "text", text: "hello" }] } });
 		expect(await p).toBe("hello");
+	});
+
+	test("call prefers structuredContent when the reply also has text", async () => {
+		const { children, client } = setup();
+		const p = client.call("query", {}, 1000);
+		const c = children[0]!;
+		const req = c.sent()[0]!;
+		c.reply({
+			id: req.id,
+			result: {
+				content: [{ type: "text", text: "legacy text" }],
+				structuredContent: { data: { results: [{ hash: "h1" }] } },
+			},
+		});
+		expect(await p).toBe('{"data":{"results":[{"hash":"h1"}]}}');
+	});
+
+	test("call resolves structuredContent when the reply has no text", async () => {
+		const { children, client } = setup();
+		const p = client.call("query", {}, 1000);
+		const c = children[0]!;
+		const req = c.sent()[0]!;
+		c.reply({ id: req.id, result: { structuredContent: { data: { results: [] } } } });
+		expect(await p).toBe('{"data":{"results":[]}}');
 	});
 
 	test("replies demux by id when calls overlap", async () => {

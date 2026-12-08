@@ -30,3 +30,14 @@ When the user did not ask for this entry by name, show it and ask first.
 
 Call the racmem `share_memory` tool with `hash` and `projectId`.
 Report the result as the tool gives it.
+
+## Candidate queue
+
+When asked to review shared candidates, tell the user that creating the queue is a write and ask
+for confirmation. After confirmation, call `trigger_maintenance` with `action=memory_sharing`,
+`projectIds` and `mode=propose`. Use `racmem share candidates list` to review the queue and
+`racmem share candidates reject` to reject a candidate.
+
+Promote a selected candidate with `share_memory`. Use `trigger_maintenance` with
+`action=memory_sharing` and `mode=promote` only after the user approves the queued candidates.
+Keep `autoPromote` false unless the user explicitly confirms cross-project sharing.

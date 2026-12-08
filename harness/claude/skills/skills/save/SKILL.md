@@ -30,7 +30,7 @@ Do not invent one. When the command finds none, use the `racmem:project-id` skil
 
 Call `query` with the fact, `projectId`, and `sessionId` `${CLAUDE_SESSION_ID}`.
 When an entry already says it, stop and report it. When an entry is now wrong, tell the user and
-remove it with `delete_entry` (`hash`, `projectId`) only after they agree.
+remove it with `delete_memory` (`hash`, `projectId`) only after they agree.
 
 ## Write
 

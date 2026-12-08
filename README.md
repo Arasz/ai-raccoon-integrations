@@ -7,7 +7,7 @@ racmem works without this repository. This repository makes it easier to use.
 
 - Install [racmem](https://github.com/Arasz/racmem) and register its MCP server in your agent. The plugin does not ship the server.
 - Optional: [bun](https://bun.sh), for the two helper scripts.
-- Command name: `racmem` (racmem 4.0.0 or later). In your agent's config the MCP server key `ai-raccoon` stays, so tool names are `mcp__ai-raccoon__*`.
+- Command name: `racmem` (racmem 5.0.0 or later). In your agent's config the MCP server key `ai-raccoon` stays, so tool names are `mcp__ai-raccoon__*`.
 
 ## Install in Claude Code
 

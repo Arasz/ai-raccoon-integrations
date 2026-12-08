@@ -90,19 +90,27 @@ function toolNames(text: string): string[] {
   return [...new Set(names.map((n) => n.slice(1, -1)))];
 }
 
-test("record-decision names the decision tools and its CLI twin", () => {
+test("record-decision uses v5 decision tools and the CLI twin for bulk operations", () => {
   const { body } = skill("record-decision");
-  for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "export_decisions"]) {
+  for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "get_decision"]) {
     expect(body).toContain(`\`${tool}\``);
   }
+  for (const removed of ["export_decisions", "preview_decisions", "get_decision_graph"]) {
+    expect(body).not.toContain(`\`${removed}\``);
+  }
   expect(body).toContain("racmem decisions task register");
+  expect(body).toContain("racmem decisions export");
+  expect(body).toContain("racmem decisions preview");
   expect(body).toContain("BEFORE you implement");
 });
 
-test("scopes names every scope value and the workspace tools", () => {
+test("scopes describes the v5 workspace and sharing tools", () => {
   const { body } = skill("scopes");
-  for (const word of ["`all`", "`project`", "`shared`", "initialize_workspace", "get_workspace_status", "close_workspace", "discard_workspace", "share_memory"]) {
+  for (const word of ["`all`", "`project`", "`shared`", "initialize_workspace", "get_workspace_status", "close_workspace", "share_memory", "trigger_maintenance", "keep=[]", "racmem share candidates list"]) {
     expect(body).toContain(word);
+  }
+  for (const removed of ["discard_workspace", "trigger_memory_sharing", "get_memories_sharing_ranking"]) {
+    expect(body).not.toContain(`\`${removed}\``);
   }
 });
 
@@ -130,7 +138,7 @@ test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in th
   const constants = [...known.matchAll(/public const string \w+ = "([a-z_]+)"/g)].map((m) => m[1]);
   expect(constants.length).toBeGreaterThan(20);
   const options = new Set([...constants, ...[...known.matchAll(/ToolNames\.(\w+)/g)].map((m) => snake(m[1]!))]);
-  for (const name of ["record-decision", "scopes", "projects", "configuration"]) {
+  for (const name of names.filter((skillName) => !aliases[skillName])) {
     const tools = toolNames(skill(name).body).filter((t) => !edgeKinds.has(t));
     expect(tools.length).toBeGreaterThan(0);
     for (const tool of tools) expect([name, tool, options.has(tool)]).toEqual([name, tool, true]);

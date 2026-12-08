@@ -49,17 +49,14 @@ Each change needs `expectedVersion` from `get_decision`. A stale version is refu
 
 ## Read
 
-- `get_decision`: one decision. `includeHistory` adds every version.
-- `get_decision_graph`: the edges around one decision.
-- `preview_decisions`: a short text summary of the latest task, or of a `selector`.
-- `export_decisions`: the full snapshot as JSON. Over 1 MiB it is refused with
-  `decision-export-too-large`: use the CLI.
+- `get_decision`: one decision. `includeHistory` adds every version; `includeGraph` adds related
+  decisions and edges.
+- Use the CLI below for bulk decision preview and export.
 
 ## CLI twin
 
-Use the CLI when the MCP reply is rejected by the client. The project instructions say that
-decision tools before 2.6.1 commit the write, but Claude Code rejects the reply. Do not retry the
-tool: check with the CLI and continue.
+Use the CLI for bulk preview and export. If an MCP write reply fails, check with the CLI before
+retrying with the same `requestId`. A new `requestId` creates a new write.
 
 ```
 racmem decisions task register --project-id <id> --task-id <task> --title <text>

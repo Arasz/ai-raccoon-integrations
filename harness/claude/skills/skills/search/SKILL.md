@@ -45,8 +45,13 @@ Pass `minRelativeScore` `0` only when every hit is needed.
 
 ## Read the result
 
-- A snippet is not the whole entry. Read it with `get_entry` (`hash`, `entryType`, `projectId`).
-- `unranked: true` or a thin single-leg hit is a candidate to verify, not an answer.
+- A snippet is not the whole entry. Read it with `get_entry` (`hash`, `entryType`, `projectId`,
+  `correlationId` from the query metadata). This also records the entry as used for that query.
+- `unranked: true`, a flat `fusionStats` margin, or one participating evidence leg means verify
+  the result before you use it.
+- Inspect `evidenceByHash` fields such as `fusionStrength`, `legs` and `cosine`, and `fusionStats`
+  fields such as `topMargin` and `topVsMedian`. They describe retrieval support, not relevance.
+- `truncation` says which score floor removed candidates from a short response.
 - A score is relative to this response. A high score does not prove the hit answers the question.
 - A warning "memory engine not configured" means keyword matches only. Tell the user once to run
   `racmem model embedding set local`. "code engine not configured" needs

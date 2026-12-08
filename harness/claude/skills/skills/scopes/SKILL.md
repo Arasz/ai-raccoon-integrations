@@ -36,8 +36,7 @@ Use `all` for normal work, `project` to ignore shared facts, `shared` to check w
 3. `get_workspace_status` (`projectId`, `workspaceId`): lists the entries in the workspace.
 4. End it:
    - `close_workspace` with `keep`: an array of hashes to promote, or `["all"]`. Entries that are
-     not kept are deleted.
-   - `discard_workspace`: removes the workspace and all its entries. Nothing is promoted.
+     not kept are deleted. Pass `keep=[]` to discard the whole outbox.
 
 An unknown `workspaceId` is refused with `unknown-workspace`. Close or discard every workspace
 that you start. Use `racmem:save` for a plain project write.
@@ -45,7 +44,8 @@ that you start. Use `racmem:save` for a plain project write.
 ## Promote to shared
 
 - `share_memory` (`projectId`, `hash`): copies one entry into `shared`. The project entry stays.
-  There is no un-share. `delete_entry` on the shared row removes it.
+  There is no un-share. `delete_memory` removes committed memory by hash or context.
 - Promote only facts that hold for any project. Keep project facts in `project:<id>`.
-- `trigger_memory_sharing` with `mode=propose` fills a ranked queue. `get_memories_sharing_ranking`
-  reads it. Use `racmem:share` for the full flow.
+- `trigger_maintenance` with `action=memory_sharing` and `mode=propose` fills the candidate queue.
+  Use `racmem share candidates list` to review it and `racmem share candidates reject` to reject a
+  candidate. Use `racmem:share` for the full flow.

@@ -43,7 +43,7 @@
   },
   {
    "item": "mcp-tools-visible-to-agent",
-   "expected-result": "The init event reports the memory server connected and lists mcp__ai-raccoon__query, mcp__ai-raccoon__add_memory and mcp__ai-raccoon__record_decision (deferred tools count when ToolSearch returns them).",
+   "expected-result": "The init event reports the memory server connected. The v5 tools list has 29 names, including mcp__ai-raccoon__query, mcp__ai-raccoon__add_memory, mcp__ai-raccoon__ingest, mcp__ai-raccoon__get_statistics, mcp__ai-raccoon__record_usage, mcp__ai-raccoon__trigger_maintenance and mcp__ai-raccoon__get_decision (deferred tools count when ToolSearch returns them).",
    "anchor": "README.md",
    "negative-control": "Point the MCP entry at a missing binary: the server must show as failed."
   },

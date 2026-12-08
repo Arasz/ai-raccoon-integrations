@@ -18,8 +18,9 @@ Never run one on the live bank unless the user asked for it.
 ## Read-only
 
 - `racmem repair chunk-index` and `racmem repair reingest` report only, without `--apply`.
-- `trigger_memory_cleanup` with `dryRun` `true` (default) lists the candidates.
-- `get_store_statistics` shows the pending (not embedded) count.
+- `trigger_maintenance` with `action=memory_cleanup` and `dryRun=true` lists candidates.
+- `get_statistics` with `section=store` shows the pending (not embedded) count.
+- `get_index` lists indexed files as a tree.
 
 ## Repair
 
@@ -28,24 +29,31 @@ Never run one on the live bank unless the user asked for it.
 - WRITE: `racmem repair reingest --apply`. Use it when a chunker change made stored chunks
   unreproducible. The server re-ingests on its next maintenance poll.
 
+## Ingest
+
+- WRITE: `ingest` (`projectId`, `path`, optional `context`). It indexes one file or a directory,
+  and skips unchanged files. The path must be inside the configured ingest scope. Use `add_watch`
+  when a directory must stay current.
+
 ## Embeddings
 
-- WRITE: `embed_deferred_entries` (`projectId`, optional `limit`). It embeds entries written
-  while no model was configured. Set the model first (see `racmem:diagnostics`).
+The background job embeds pending entries. Set the model first (see `racmem:diagnostics`), then
+check the pending count with `get_statistics` and `section=store`.
 
 ## Cleanup
 
-- DESTRUCTIVE: `trigger_memory_cleanup` with `dryRun` `false`. It deletes entries whose rating is
-  below the threshold and older than their TTL. Show the dry run first. Shared entries are not swept.
-- WRITE: `set_memory_ttl` (`hash`, `projectId`, `ttlDays` 1-36500, or null to clear). Needs `full`
-  access. A TTL alone does not expire an entry; the rating must also be low.
-- DESTRUCTIVE: `delete_entry` (`hash`, `projectId`).
-- DESTRUCTIVE: `delete_memory_from_ranking` without `hash` clears the whole project queue.
+- DESTRUCTIVE: `trigger_maintenance` with `action=memory_cleanup` and `dryRun=false`. It deletes
+  entries whose rating is below the threshold and older than their TTL. Show the dry run first.
+  Shared entries are not swept.
+- WRITE: `update_memory` (`hash`, `projectId`, optional `ttlDays` 1-36500, or null to clear).
+  Needs `full` access. A TTL alone does not expire an entry; the rating must also be low.
+- DESTRUCTIVE: `delete_memory` takes exactly one of `hash` or `context`. A context deletes every
+  entry under that label. Confirm the scope before deletion.
 - DESTRUCTIVE: `racmem logs prune` deletes log rows past the retention window.
 
 ## Sync
 
-- WRITE (sends data out): `sync_to_cloud` (`projectId`). Sync targets come from
-  `racmem settings sync add ...`. Confirm the target before the first run.
+- WRITE (sends data out): `trigger_maintenance` with `action=cloud_sync` and `projectId`. Sync
+  targets come from `racmem settings sync add ...`. Confirm the target before the first run.
 
-After a step, run `get_store_statistics` again and report what changed.
+After a step, run `get_statistics` with `section=store` again and report what changed.

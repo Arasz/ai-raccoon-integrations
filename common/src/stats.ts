@@ -7,9 +7,10 @@ export type Kind = keyof Counts;
 export type Stats = { session: Counts; all: Counts; projects: Record<string, Counts> };
 
 const SEARCH = new Set(["query", "query_decisions", "find_decision_precedents"]);
-const SAVE = new Set(["add_memory", "share_memory", "ingest_file", "ingest_directory"]);
+const SAVE = new Set(["add_memory", "share_memory", "ingest"]);
 const DECISION = new Set([
   "record_decision",
+  "get_decision",
   "register_decision_task",
   "amend_decision",
   "supersede_decision",
