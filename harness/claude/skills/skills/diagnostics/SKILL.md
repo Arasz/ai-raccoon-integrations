@@ -18,11 +18,12 @@ skill for that, and only when the user asks.
 
 1. Run `racmem doctor`. It shows the bank schema and version, the code engine state and the
    embedding settings. It does not change the bank.
-2. Call `get_store_statistics` (`projectId`): entry count, pending embeddings, committed contexts.
-3. Call `get_engine_statistics` (`projectId`): count and p50/p95/p99 per tool and per search phase.
-4. Call `get_quality_report` (`projectId`): graded searches and average grade for the last 7 days.
+2. Call `get_statistics` (`projectId`, `section=store`): entry count, pending embeddings, committed contexts.
+3. Call `get_statistics` (`projectId`, `section=engine`): count and p50/p95/p99 per tool and per search phase.
+4. Call `get_statistics` (`projectId`, `section=quality`): graded searches and average grade for the last 7 days.
 5. Call `get_watch_status` (`projectId`): watch state, last error, files the watch skipped.
-6. Run `racmem logs dump --since 24h --level Error`. Narrow it with `--project-id` or
+6. Call `get_index` (`projectId`): the indexed file tree.
+7. Run `racmem logs dump --since 24h --level Error`. Narrow it with `--project-id` or
    `--trace-id`. It only reads.
 
 ## Read the symptom

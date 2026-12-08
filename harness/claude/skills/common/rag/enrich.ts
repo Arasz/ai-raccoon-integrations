@@ -10,7 +10,7 @@ import { pruneHits, shouldEnrich, toMemoryContext, type MemoryHit } from "./rag-
 
 export interface EnrichPorts {
 	env: Env;
-	/** One `tools/call` against the bank; resolves with the reply's text part. */
+	/** One `tools/call` against the bank; resolves with JSON for `structuredContent`, or the first text part. */
 	call: (tool: string, args: Record<string, unknown>, timeoutMs: number) => Promise<string>;
 	/** The project id for `cwd`, or null when none resolves. */
 	readProjectId: (cwd: string, env: Env) => string | null;

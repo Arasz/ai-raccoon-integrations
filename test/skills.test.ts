@@ -80,7 +80,9 @@ test("the block printed for use without bun is the block the script writes", () 
   expect(skill("agent-rules").body).toContain(rulesBlock());
 });
 
-const toolSources = join(process.env.RACMEM_REPO ?? join(import.meta.dir, "../../ai-raccoon"), "src/AiRaccoon/Tools");
+const racmemRoot = process.env.RACMEM_REPO ?? join(import.meta.dir, "../../ai-raccoon");
+const toolSources = join(racmemRoot, "src/AiRaccoon/Tools");
+const serverSetup = join(racmemRoot, "src/AiRaccoon/Setup/McpServerSetup.cs");
 
 const edgeKinds = new Set(["depends_on"]);
 
@@ -90,19 +92,49 @@ function toolNames(text: string): string[] {
   return [...new Set(names.map((n) => n.slice(1, -1)))];
 }
 
-test("record-decision names the decision tools and its CLI twin", () => {
+function registeredToolTypes(setup: string): Set<string> {
+  return new Set([
+    ...[...setup.matchAll(/typeof\((\w+)\)/g)].map((match) => match[1]!),
+    ...[...setup.matchAll(/\.WithTools<(\w+)>/g)].map((match) => match[1]!),
+  ]);
+}
+
+function registeredToolNames(setup: string, files: string[], constants: ReadonlyMap<string, string>): Set<string> {
+  const registeredTypes = registeredToolTypes(setup);
+  const tools = new Set<string>();
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    const className = /^\s*(?:(?:public|internal|private)\s+)?(?:(?:sealed|static|partial|abstract)\s+)*class\s+(\w+)/m.exec(source)?.[1];
+    if (!className || !registeredTypes.has(className)) continue;
+    for (const match of source.matchAll(/McpServerTool\s*\(\s*Name\s*=\s*ToolNames\.(\w+)/g)) {
+      const name = constants.get(match[1]!);
+      if (name) tools.add(name);
+    }
+  }
+  return tools;
+}
+
+test("record-decision uses v5 decision tools and the CLI twin for bulk operations", () => {
   const { body } = skill("record-decision");
-  for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "export_decisions"]) {
+  for (const tool of ["register_decision_task", "record_decision", "supersede_decision", "get_decision"]) {
     expect(body).toContain(`\`${tool}\``);
   }
+  for (const removed of ["export_decisions", "preview_decisions", "get_decision_graph"]) {
+    expect(body).not.toContain(`\`${removed}\``);
+  }
   expect(body).toContain("racmem decisions task register");
+  expect(body).toContain("racmem decisions export");
+  expect(body).toContain("racmem decisions preview");
   expect(body).toContain("BEFORE you implement");
 });
 
-test("scopes names every scope value and the workspace tools", () => {
+test("scopes describes the v5 workspace and sharing tools", () => {
   const { body } = skill("scopes");
-  for (const word of ["`all`", "`project`", "`shared`", "initialize_workspace", "get_workspace_status", "close_workspace", "discard_workspace", "share_memory"]) {
+  for (const word of ["`all`", "`project`", "`shared`", "initialize_workspace", "get_workspace_status", "close_workspace", "share_memory", "trigger_maintenance", "keep=[]", "racmem share candidates list"]) {
     expect(body).toContain(word);
+  }
+  for (const removed of ["discard_workspace", "trigger_memory_sharing", "get_memories_sharing_ranking"]) {
+    expect(body).not.toContain(`\`${removed}\``);
   }
 });
 
@@ -121,19 +153,19 @@ test("configuration gives the engine commands and the watch tools", () => {
   }
 });
 
-test.skipIf(!existsSync(toolSources))("every tool a new skill names exists in the racmem sources", () => {
-  const known = readdirSync(toolSources)
+test.skipIf(!existsSync(toolSources) || !existsSync(serverSetup))("every tool a skill names exists in a registered racmem tool class", () => {
+  const files = readdirSync(toolSources)
     .filter((f) => f.endsWith(".cs"))
-    .map((f) => readFileSync(join(toolSources, f), "utf8"))
-    .join("\n");
-  const snake = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase();
-  const constants = [...known.matchAll(/public const string \w+ = "([a-z_]+)"/g)].map((m) => m[1]);
-  expect(constants.length).toBeGreaterThan(20);
-  const options = new Set([...constants, ...[...known.matchAll(/ToolNames\.(\w+)/g)].map((m) => snake(m[1]!))]);
-  for (const name of ["record-decision", "scopes", "projects", "configuration"]) {
+    .map((f) => join(toolSources, f));
+  const known = files.map((file) => readFileSync(file, "utf8")).join("\n");
+  const constants = new Map([...known.matchAll(/public const string (\w+) = "([a-z_]+)"/g)].map((m) => [m[1]!, m[2]!]));
+  expect(constants.size).toBeGreaterThan(20);
+  const registered = registeredToolNames(readFileSync(serverSetup, "utf8"), files, constants);
+  expect(registered.size).toBeGreaterThan(0);
+  for (const name of names.filter((skillName) => !aliases[skillName])) {
     const tools = toolNames(skill(name).body).filter((t) => !edgeKinds.has(t));
     expect(tools.length).toBeGreaterThan(0);
-    for (const tool of tools) expect([name, tool, options.has(tool)]).toEqual([name, tool, true]);
+    for (const tool of tools) expect([name, tool, registered.has(tool)]).toEqual([name, tool, true]);
   }
 });
 
