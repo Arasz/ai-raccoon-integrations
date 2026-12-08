@@ -1,0 +1,103 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "branch": "project-id-data-root",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d",
+  "note": "Model-backed sessions are unavailable: `claude -p` answers 'You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits', and a project hook blocks spawning pi from bash. Every item that needs a model turn is marked skipped; items whose code path runs without a model were driven directly. Bank: a copy of the live store at /tmp/racmem-checklist-2026-12-08/bank (sqlite read-only .backup, quick_check ok), served on port 49279 (read back with lsof). The live bank on 7721 stayed read-only: the run's project id 12f5fb84 is `known` on the copy and `unknown` on the live bank."
+ },
+ "derived": {
+  "version": "0.2.2",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d"
+ },
+ "findings-against-prior-runs": [],
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "anchor": "README.md",
+   "expected-result": "diff -r of harness/claude/stats against the newest directory under ~/.claude/plugins/cache/racmem-integrations/racmem-stats/ shows no difference in shipped files, and its version equals derived.version.",
+   "command": "diff -r --brief harness/claude/stats ~/.claude/plugins/cache/racmem-integrations/racmem-stats/0.2.2 ; negative control: the same diff against 0.2.1",
+   "evidence": "Only in tree/.claude-plugin: types | Only in 0.2.2: .in_use | Only in tree: tsconfig.json ; plugin.json version 0.2.2 = derived.version ; control against 0.2.1: plugin.json, common/rag/enrich.ts, common/rag/merge.ts differ",
+   "observed-result": "The installed copy is the tree's 0.2.2; dev-only files and the .in_use marker aside, it matches, and the previous version differs.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "mod-loads",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "A session with the mod and --debug logs no 'racmem-stats: ... hook skipped' or 'did not load' line, and /racmem-stats is a listed command.",
+   "command": "claude -p --debug with the stats plugin, then read /racmem-stats in the listed commands",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session started, so no load line and no command list were produced.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "The mod loads only inside a session; No model usage until 2026-12-11."
+  },
+  {
+   "item": "status-line-look",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "In a live terminal the line reads 'mem · session ?N ↓N ✓N · all ?N ↓N ✓N': mem blue, counts white, labels dim, no warning sign, no plugin-name prefix. Needs eyes or a screenshot.",
+   "command": "none: needs an interactive Claude Code terminal",
+   "evidence": "none: headless pass; the status line is drawn by the TUI",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs eyes on a live terminal."
+  },
+  {
+   "item": "status-line-keeps-user-command",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "With a statusLine command in settings, its output stays and the mem line is drawn under it.",
+   "command": "a session with a statusLine command in settings.json, then read both lines",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session ran, so no line was drawn.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "The mod draws the line inside a session; No model usage until 2026-12-11."
+  },
+  {
+   "item": "counts-each-kind",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "One query, one add_memory and one record_decision call raise search, save and decision by exactly one each.",
+   "command": "a session that calls query, add_memory and record_decision once each, then read the counts",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session ran: the counting hook fires on PostToolUse inside a session.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "The counting path runs inside a session, and a unit test cannot prove the hook is wired; No model usage until 2026-12-11."
+  },
+  {
+   "item": "failed-call-not-counted",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "A query with an unregistered project id (tool error) and a denied call leave the counts unchanged.",
+   "command": "a session issuing a query with an unregistered project id and a denied call",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session ran.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs a session with tool calls; No model usage until 2026-12-11."
+  },
+  {
+   "item": "counts-survive-restart",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "After a restart session counts are 0 and the all-time counts equal the previous ones.",
+   "command": "two sessions in a row, then read the session and all-time counts",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session ran.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs two sessions; No model usage until 2026-12-11."
+  },
+  {
+   "item": "command-prints-legend",
+   "anchor": "harness/claude/stats/README.md",
+   "expected-result": "/racmem-stats prints the counts, the symbol legend and the project ids used.",
+   "command": "run /racmem-stats in a session, then read its output",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No session ran; the command is registered by the mod.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "The command runs in a session; No model usage until 2026-12-11."
+  }
+ ]
+}

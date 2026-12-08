@@ -1,0 +1,128 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "branch": "project-id-data-root",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d",
+  "note": "Model-backed sessions are unavailable: `claude -p` answers 'You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits', and a project hook blocks spawning pi from bash. Every item that needs a model turn is marked skipped; items whose code path runs without a model were driven directly. Bank: a copy of the live store at /tmp/racmem-checklist-2026-12-08/bank (sqlite read-only .backup, quick_check ok), served on port 49279 (read back with lsof). The live bank on 7721 stayed read-only: the run's project id 12f5fb84 is `known` on the copy and `unknown` on the live bank."
+ },
+ "derived": {
+  "version": "0.4.0",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d"
+ },
+ "findings-against-prior-runs": [
+  "2026-12-06-claude-rag.json records installed-copy-matches-tree as fail with evidence 'racmem-rag NOT INSTALLED'. On 2026-12-08 all three plugins are installed at the tree's versions (racmem 0.2.3, racmem-rag 0.4.0, racmem-stats 0.2.2). Either they were installed in between or that run read the state wrongly; the run does not say which, so the old verdict cannot be reused in either direction.",
+  "2026-12-06-claude-rag.json used RACMEM_RAG=0 as the negative control for hook-injects-seeded-hit, which tests the kill switch, not the search. Today a prompt that shared words with the seed ('vintrage-9999 … valve rule for the pump') still returned the seeded entry, so a control only fires when it shares no vocabulary with the seed. The checks file should say so."
+ ],
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "anchor": "README.md",
+   "expected-result": "diff -r of harness/claude/rag against the newest directory under ~/.claude/plugins/cache/racmem-integrations/racmem-rag/ shows no difference in shipped files, and its version equals derived.version.",
+   "command": "diff -r --brief harness/claude/rag ~/.claude/plugins/cache/racmem-integrations/racmem-rag/0.4.0 ; negative control: the same diff against 0.3.1",
+   "evidence": "Only in tree/.claude-plugin: types | Only in 0.4.0: .in_use | Only in tree: tsconfig.json ; plugin.json version 0.4.0 = derived.version ; control against 0.3.1: plugin.json, README.md, common/rag/enrich.ts differ",
+   "observed-result": "The installed copy is the tree's 0.4.0. The three differences are dev-only files (types/*.d.ts, tsconfig.json) and the cache's own .in_use marker; the previous version differs, so the comparison can fail.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-injects-seeded-hit",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "A prompt about the seeded token gets a 'Memory context (racmem query' block that contains the token and an entry hash.",
+   "command": "printf '<UserPromptSubmit event>' | RACMEM_RAG_BIN=/tmp/racmem-checklist-2026-12-08/bin/racmem CLAUDE_PLUGIN_DATA=/tmp/racmem-checklist-2026-12-08/plugin-data/rag-substantial bun harness/claude/rag/hooks/prompt-context.ts (cwd = scratch project holding .ai-badger/project-id)",
+   "evidence": "'Memory context (racmem query, snippets — query: \"What is the vintrage-9042 valve rule for the pump?…\")' ; '[m1] 295f88…md (rank 1, hash 1a50c80f704e5a935d9c86f85c919cd2165a302486ef1ff4075dc8a3a371c912) :: The vintrage-9042 valve rule: open the valve before the pump starts.' ; unrelated prompt ('kaleidoscope … mirrors'): stdout_bytes=0",
+   "observed-result": "One block holding the seeded token and its hash. Negative control: an unrelated prompt gets no block at all. A first control that shared words with the seed hit the entry anyway, which is why the control that counts shares no vocabulary.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the UserPromptSubmit hook fed the event directly; a session turn needs model usage."
+  },
+  {
+   "item": "agent-sees-the-block",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "Asked to quote the first memory hit without using tools, the agent quotes the seeded token.",
+   "command": "claude -p 'quote the first memory hit without tools' --plugin-dir harness/claude/rag --setting-sources ''",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits ; the stream-json init event arrived, then type=result api_error=no_credential result='Not logged in · Please run /login'",
+   "observed-result": "No answer: the account has no usage until 2026-12-11.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "No model usage until 2026-12-11."
+  },
+  {
+   "item": "hook-skips-non-prompts",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "A slash command, a one-word control prompt and RACMEM_RAG=0 produce no block.",
+   "command": "the same hook call with prompt '/rag vintrage-9042', then 'hi', then the substantial prompt with RACMEM_RAG=0",
+   "evidence": "slash=0 bytes, one-word control=0 bytes, RACMEM_RAG=0 → 0 bytes ; the substantial prompt in the same setup = 961 bytes",
+   "observed-result": "The three non-prompt cases produce no block, and the substantial prompt still produces one, so the gate is not stuck shut.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "hook-fails-silently",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "With RACMEM_RAG_BIN=/nonexistent the hook exits 0, prints nothing and the turn completes.",
+   "command": "the substantial prompt again with RACMEM_RAG_BIN=/nonexistent",
+   "evidence": "exit=0 stdout_bytes=0 stderr_bytes=0",
+   "observed-result": "Silent, exit 0.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "one-injector-only",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "In an ai-badger project 'bun scripts/setup.ts --project . --check' passes and a prompt gets exactly one memory block.",
+   "command": "none: 'bun scripts/setup.ts --project . --check' — this tree ships no scripts/setup.ts, so the ai-badger side of the check cannot run here, and the second half needs a prompt in a session",
+   "evidence": "ls scripts/ lists no setup.ts ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run: the ai-badger setup script the check calls is not in this tree, and a prompt needs a model turn.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "The script the check names is absent from this tree, and No model usage until 2026-12-11."
+  },
+  {
+   "item": "haiku-planner-mod-runs",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "The newest line of CLAUDE_PLUGIN_DATA/injected/<session>.jsonl names the planned pipeline and two or more queries.",
+   "command": "wrote plans/{planKey('s-planned', prompt)}.json with two queries via the product's own planKey, then ran the hook with that session and prompt; then the same prompt with no plan file",
+   "evidence": "with a plan: {\"pipeline\":\"ok\",\"queries\":[\"vintrage-9042 valve rule\",\"pump startup valve order\"]}, plans dir empty afterwards ; without a plan: {\"pipeline\":\"no-model\",\"queries\":[]}",
+   "observed-result": "The hook consumes a plan file and logs its pipeline and two queries. The producing half — the mod planning with haiku — did not run, so this proves the handoff, not the planner.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: a hand-written plan file plus the hook; the mod needs a session with a model."
+  },
+  {
+   "item": "hook-works-with-mods-blocked",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "With mods blocked the block is still injected.",
+   "command": "the hook alone, no mod process and no plan file, substantial prompt",
+   "evidence": "injected line: {\"pipeline\":\"no-model\",\"queries\":[]}, block 939 bytes holding the seeded hash",
+   "observed-result": "With no mod present the block is still injected — this is the mods-blocked path.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the hook alone; a real session with mods blocked was not available."
+  },
+  {
+   "item": "used-count",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "After the agent calls get_entry on an injected hash, CLAUDE_PLUGIN_DATA/used/<session>.json counts one used entry.",
+   "command": "fed hooks/stop-used.ts a Stop event {session_id, transcript_path} whose assistant turn calls get_entry with the injected hash; then a control transcript with no get_entry",
+   "evidence": "used: {\"injected\":1,\"used\":1,\"weak\":0} ; control: {\"injected\":1,\"used\":0,\"weak\":0}",
+   "observed-result": "The Stop hook counts one used entry when the transcript carries the injected hash on get_entry, and zero when it does not.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the Stop hook fed a synthetic transcript; the session that writes one needs model usage."
+  },
+  {
+   "item": "used-count-visible",
+   "anchor": "harness/claude/rag/README.md",
+   "expected-result": "In a live terminal with racmem-stats installed, the mem line ends with rag, the injected count and the used percentage after the turn; no yellow notice. Needs eyes or a screenshot.",
+   "command": "none: needs an interactive Claude Code terminal with racmem-stats installed",
+   "evidence": "none: this pass is headless; the line is drawn by Claude Code's TUI, not readable from a file",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Needs eyes on a live terminal."
+  }
+ ]
+}

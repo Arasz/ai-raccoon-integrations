@@ -1,0 +1,92 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "branch": "project-id-data-root",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d",
+  "note": "Model-backed sessions are unavailable: `claude -p` answers 'You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits', and a project hook blocks spawning pi from bash. Every item that needs a model turn is marked skipped; items whose code path runs without a model were driven directly. Bank: a copy of the live store at /tmp/racmem-checklist-2026-12-08/bank (sqlite read-only .backup, quick_check ok), served on port 49279 (read back with lsof). The live bank on 7721 stayed read-only: the run's project id 12f5fb84 is `known` on the copy and `unknown` on the live bank."
+ },
+ "derived": {
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d",
+  "extension-count": "2"
+ },
+ "findings-against-prior-runs": [],
+ "items": [
+  {
+   "item": "package-installs-and-loads",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "'pi install -l <this tree>' in a scratch project loads derived.extension-count extensions with no load error, and /rag and /ask are listed.",
+   "command": "pi install -l <this tree> in a scratch project, then pi list",
+   "evidence": "a project hook refused before the command ran: 'ai-badger: spawning pi directly is blocked — use `delegate` instead' (same answer from a neutral cwd)",
+   "observed-result": "Nothing was installed and no extension loaded.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "A project hook blocks spawning pi from bash; the sanctioned path is delegate, which needs model usage — No model usage until 2026-12-11."
+  },
+  {
+   "item": "no-old-copies",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "~/.pi/agent/extensions holds neither mem-based-rag nor query-pipeline.",
+   "command": "ls -la ~/.pi/agent/extensions ; find ~/.pi/agent/extensions -name 'mem-based-rag*' -o -name 'query-pipeline*' ; read ~/.pi/agent/settings.json",
+   "evidence": "drwxr-xr-x mem-based-rag (Dec 5 13:50) ; drwxr-xr-x query-pipeline (Dec 5 13:50) ; match count = 2 ; neither is a symlink; each holds its own node_modules and index.ts ; settings.json packages = []",
+   "observed-result": "Both extension directories sit in the user extension directory as real copies, and no package entry accounts for them.",
+   "status": "fail",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "skill-prompt-gets-one-block",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "A /skill:<name> prompt about the seeded token gets exactly one memory block that holds the token.",
+   "command": "pi -p '/skill:<name> what is the vintrage-9042 rule?' in the scratch project",
+   "evidence": "'ai-badger: spawning pi directly is blocked — use `delegate` instead' ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Blocked by the hook and No model usage until 2026-12-11."
+  },
+  {
+   "item": "rag-command",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "/rag <token> returns the seeded entry.",
+   "command": "pi -p '/rag vintrage-9042' in the scratch project",
+   "evidence": "'ai-badger: spawning pi directly is blocked — use `delegate` instead' ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Blocked by the hook and No model usage until 2026-12-11."
+  },
+  {
+   "item": "ask-command",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "/ask answers from the seeded entry.",
+   "command": "pi -p '/ask what does the vintrage-9042 rule say?' in the scratch project",
+   "evidence": "'ai-badger: spawning pi directly is blocked — use `delegate` instead' ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Blocked by the hook and No model usage until 2026-12-11."
+  },
+  {
+   "item": "kill-switch",
+   "anchor": "harness/pi/README.md",
+   "expected-result": "With RACMEM_RAG=0 a /skill: prompt gets no block.",
+   "command": "the same prompt with RACMEM_RAG=0 in a pi session",
+   "evidence": "'ai-badger: spawning pi directly is blocked — use `delegate` instead' ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Blocked by the hook and No model usage until 2026-12-11."
+  },
+  {
+   "item": "pipeline-progress",
+   "anchor": "docs/design/0003-phase-3-rag.md",
+   "expected-result": "With a planner model configured, query-pipeline shows progress and the card reports the pipeline path.",
+   "command": "a pi session with a planner model configured, then read the progress events",
+   "evidence": "'ai-badger: spawning pi directly is blocked — use `delegate` instead' ; You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "Not run.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "Blocked by the hook and No model usage until 2026-12-11."
+  }
+ ]
+}

@@ -1,0 +1,117 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "branch": "project-id-data-root",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d",
+  "note": "Model-backed sessions are unavailable: `claude -p` answers 'You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits', and a project hook blocks spawning pi from bash. Every item that needs a model turn is marked skipped; items whose code path runs without a model were driven directly. Bank: a copy of the live store at /tmp/racmem-checklist-2026-12-08/bank (sqlite read-only .backup, quick_check ok), served on port 49279 (read back with lsof). The live bank on 7721 stayed read-only: the run's project id 12f5fb84 is `known` on the copy and `unknown` on the live bank."
+ },
+ "derived": {
+  "version": "0.2.3",
+  "skill-count": "16",
+  "commit": "beafdc6e0a026c98bc3bb9157e40d6a1a6fe900d"
+ },
+ "findings-against-prior-runs": [
+  "2026-12-06-claude-skills.json carries no project-id-skill verdict for a script the branch under test has since changed (beafdc6 adds --data-root/--port). That item now passes, so the earlier absence hid a go-without-check."
+ ],
+ "items": [
+  {
+   "item": "installed-copy-matches-tree",
+   "anchor": "README.md",
+   "expected-result": "diff -r of harness/claude/skills against the newest directory under ~/.claude/plugins/cache/racmem-integrations/racmem/ shows no difference in shipped files, and its version equals derived.version.",
+   "command": "diff -r --brief harness/claude/skills ~/.claude/plugins/cache/racmem-integrations/racmem/0.2.3 ; negative control: the same diff against 0.2.1",
+   "evidence": "Only in 0.2.3: .in_use ; plugin.json version 0.2.3 = derived.version ; control against 0.2.1: plugin.json, common/rag/enrich.ts, common/rag/merge.ts, skills/project-id/SKILL.md differ",
+   "observed-result": "The installed copy is the tree's 0.2.3, including the project-id SKILL.md this branch changed. The earlier version differs, so the comparison can fail.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "marketplace-installs-every-plugin",
+   "anchor": "README.md",
+   "expected-result": "With an empty CLAUDE_CONFIG_DIR, 'claude plugin marketplace add Arasz/racmem-integrations' then 'claude plugin install <name>@racmem-integrations' succeeds for racmem, racmem-stats and racmem-rag.",
+   "command": "CLAUDE_CONFIG_DIR=/tmp/racmem-checklist-2026-12-08/claude-config claude plugin marketplace add Arasz/racmem-integrations ; claude plugin install {racmem,racmem-stats,racmem-rag}@racmem-integrations ; negative control: claude plugin install nosuchplugin@racmem-integrations",
+   "evidence": "'✔ Successfully added marketplace: racmem-integrations' ; '✔ Successfully installed plugin: racmem@racmem-integrations', racmem-stats@racmem-integrations, racmem-rag@racmem-integrations ; negative: '✘ Failed to install plugin \"nosuchplugin@racmem-integrations\": Plugin \"nosuchplugin\" not found in marketplace \"racmem-integrations\"' exit=1",
+   "observed-result": "All three plugins install into an empty config dir; a name absent from the marketplace fails.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "skills-visible-to-agent",
+   "anchor": "README.md",
+   "expected-result": "The init event lists a racmem:<name> command for each directory under harness/claude/skills/skills (derived.skill-count of them).",
+   "command": "claude -p hi --plugin-dir harness/claude/skills --setting-sources '' --output-format stream-json --verbose | head -1 (the init event), then the same without --plugin-dir",
+   "evidence": "init: slash_commands racmem: = 16, skills racmem: = 16 unique, agent-rules…tuning ; fact skill-count = 16 ; control without --plugin-dir: []",
+   "observed-result": "Each skill directory appears once as racmem:<name>, matching the derived count. The init event arrives before the model call, so this needed no usage. Without --plugin-dir none appear.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "mcp-tools-visible-to-agent",
+   "anchor": "README.md",
+   "expected-result": "The init event reports the memory server connected and lists mcp__ai-raccoon__query, mcp__ai-raccoon__add_memory and mcp__ai-raccoon__record_decision (deferred tools count when ToolSearch returns them).",
+   "command": "the same init event with --mcp-config {\"mcpServers\":{\"ai-raccoon\":{\"command\":\"/tmp/racmem-checklist-2026-12-08/bin/racmem\"}}} --strict-mcp-config ; negative control with /nonexistent/racmem",
+   "evidence": "mcp_servers: [{\"name\":\"ai-raccoon\",\"status\":\"connected\",\"source\":\"dynamic\"}] ; tools: mcp__ai-raccoon__query, mcp__ai-raccoon__add_memory, mcp__ai-raccoon__record_decision ; control: [{\"name\":\"ai-raccoon\",\"status\":\"failed\"}]",
+   "observed-result": "The server connects to the copied bank and the three named tools are listed; a missing binary shows as failed.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "search-skill-triggers-from-plain-words",
+   "anchor": "harness/claude/skills/skills/search/SKILL.md",
+   "expected-result": "The prompt 'what do we know about <token>?' makes the agent call the racmem:search skill and then the query tool, with no skill named in the prompt.",
+   "command": "claude -p 'what do we know about quillfen-5150?' --plugin-dir harness/claude/skills",
+   "evidence": "You've hit your weekly limit · resets Dec 11 at 8am (Europe/Warsaw) · out of usage credits",
+   "observed-result": "No turn ran, so no skill or query call was observed.",
+   "status": "skipped",
+   "accepted": null,
+   "acceptance-reason": "No model usage until 2026-12-11."
+  },
+  {
+   "item": "save-then-search-roundtrip",
+   "anchor": "harness/claude/skills/skills/save/SKILL.md",
+   "expected-result": "/racmem:save writes the token fact; a new session's /racmem:search returns it with its hash.",
+   "command": "MCP add_memory (quillfen-5150) then query in a new process with sessionId checklist-search-1 ; negative control: query 'quillfen-6161 rule'",
+   "evidence": "add_memory → stored true, hash 9e82a5cbeba6335857de3e07882aef65070c055b5885fc7a3e2ce1a6d602e2e5 ; query → results[0].hash 9e82a5cb…, ranking 1, snippet 'The quillfen-5150 rule…' ; negative: no result carries 'quillfen-6161'",
+   "observed-result": "The write and read paths round-trip through the server the two skills call. The skills' own instructions were not exercised.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the MCP tools directly (add_memory, query), not /racmem:save and /racmem:search; those need a model turn."
+  },
+  {
+   "item": "project-id-skill",
+   "anchor": "harness/claude/skills/skills/project-id/SKILL.md",
+   "expected-result": "/racmem:project-id in a scratch git repository reports no id, registers one, and a second run reports the same id.",
+   "command": "bun harness/claude/skills/skills/project-id/scripts/project-id.ts --dir <scratch git repo> --data-root /tmp/racmem-checklist-2026-12-08/bank --port 49279 [--register]",
+   "evidence": "find: 'not registered: no project is registered under 'repo'' exit=18 ; --register: 'projectId: 12f5fb84-3cb9-4fef-828b-e1f271119729' 'registered now' exit=0 ; find again: the same id, 'source: repository name' ; copy: 'known 12f5fb84…' exit=0 ; live bank: 'unknown 12f5fb84…' exit=18",
+   "observed-result": "The change works: --data-root and --port reach the copy, the id registers there and reads back identically, and the live bank does not know it. A dead port reports 'racmem exit 60: no settings server', which the SKILL.md table does not list.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "agent-rules-add-and-remove",
+   "anchor": "harness/claude/skills/skills/agent-rules/SKILL.md",
+   "expected-result": "/racmem:agent-rules adds its block to a scratch CLAUDE.md and removing it restores the file byte for byte.",
+   "command": "bun harness/claude/skills/skills/agent-rules/scripts/agent-rules.ts --dir <scratch repo> --project-id 12f5fb84-… --write ; then the same with --remove --write",
+   "evidence": "add exit=0: 7 lines added, bytes 74→858, '<!-- racmem:start -->' present ; remove exit=0 ; sha256 before d3f09baa1bd7c99910470ad3fc5a3e604d67413cf496dd9aff4a8af2aeaf0d7e = after d3f09baa1bd7c99910470ad3fc5a3e604d67413cf496dd9aff4a8af2aeaf0d7e, bytes 74",
+   "observed-result": "Adds the block to .ai-badger/CLAUDE.md and removal restores the file byte for byte. With no .ai-badger/CLAUDE.md the script refuses --project-id, as designed, because the target would be user-wide.",
+   "status": "pass",
+   "accepted": null,
+   "acceptance-reason": ""
+  },
+  {
+   "item": "record-decision-roundtrip",
+   "anchor": "harness/claude/skills/skills/record-decision/SKILL.md",
+   "expected-result": "/racmem:record-decision records a decision in the scratch bank and query_decisions returns it.",
+   "command": "MCP register_decision_task, record_decision, then query_decisions on the copied bank ; negative control: query 'unrecorded zzmark phrase'",
+   "evidence": "registered 'checklist-scratch-task', projectRevision 1 ; decisionId 01a257ac-b580-71e2-a24a-f75ed13b1842, status accepted, version 1 ; query 'seal before the lid' → totalMatched 1 ; negative → totalMatched 0",
+   "observed-result": "The decision store round-trips and refuses to match an unrecorded phrase. The skill's own instructions were not exercised.",
+   "status": "substituted",
+   "accepted": null,
+   "acceptance-reason": "Instrument: the MCP decision tools directly, not /racmem:record-decision; that needs a model turn."
+  }
+ ]
+}
